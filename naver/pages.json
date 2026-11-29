@@ -4226,8 +4226,47 @@
   "clips": null,
   "category": "마음 읽기",
   "done": false,
-  "kw_vol": {},
+  "kw_vol": {
+   "혼자일하는직업": 360,
+   "혼자일하는게편한사람": 10,
+   "몰입": 6210,
+   "집중력": 1510,
+   "혼자있고싶을때": 55
+  },
   "k131": "n111 11/28(K-151 새 글, n29 다시 쓰기)",
   "source": "build_naver_111.py (n29 → n111 새 글)"
+ },
+ "n112": {
+  "dt": "2027-02-17T08:00:00",
+  "dt_tbd": "CT가 정함(재발행 일정 'n31 다시 쓰기' 12/01 08:00 자리, 진행표 11/18). 이 날짜는 자리값",
+  "title": "결정이 느린 이유, 연봉 20% 더 받고도 덜 만족한 졸업생들",
+  "tags": [
+   "결정이느린사람",
+   "우유부단",
+   "신중한성격",
+   "선택장애",
+   "결정장애",
+   "최대화",
+   "상관",
+   "정관",
+   "십성",
+   "자오선"
+  ],
+  "body": "<p><b>노트북 하나 사려고 비교 탭을 열두 개 띄운 밤, 친구는 '그냥 이거 사' 한마디로 끝냈어요.</b></p><p>결정이 느린 사람은 우유부단한 사람이 아니에요. '이 정도면 됐어'보다 '더 나은 게 있을 텐데'가 먼저 떠오르는 사람이에요.</p><p>졸업반 548명의 취업을 끝까지 따라가 보니, 끝까지 고른 쪽이 연봉은 20% 더 받고도 만족은 덜했어요.</p><p>&nbsp;</p><p><b>1. 결정이 빠른 사람과 느린 사람, 누가 맞을까요?</b></p><p><b>둘 다 맞아요. 멈추는 자리가 다를 뿐이에요.</b></p><p>빠른 사람은 마음속 기준 세 개가 채워지면 거기서 멈춰요. 느린 사람은 기준을 다 채운 뒤에도 '혹시 더 좋은 게 있으면 어떡하지' 하고 한 번 더 찾아요.</p><p>그래서 같이 고르면 꼭 한 사람이 답답해져요. 한쪽은 '아직이야?', 다른 쪽은 '벌써?' 하면서요.</p><p>&nbsp;</p><p><b>2. 끝까지 고르면 결과가 더 좋을까요?</b></p><p><b>결과는 좋아졌는데, 고르는 동안 마음이 훨씬 힘들었어요.</b></p><p>미국 컬럼비아대 아이엔가 교수 팀은 11개 대학 졸업반 548명이 첫 직장을 고르는 과정을 몇 달에 걸쳐 따라갔어요. 늘 최고를 찾는 사람들은 <a href=\"https://business.columbia.edu/sites/default/files-efs/pubfiles/874/874.pdf\">첫 연봉이 20% 높은 곳</a>에 들어갔어요. 평균 4만 4,515달러 대 3만 7,085달러였죠.</p><p>&nbsp;</p><p><img src=\"https://raw.githubusercontent.com/zaoseon/sns-images/main/naver/img/naver_z112_t1f.jpg\" alt=\"졸업생 548명 실험 비교 표. 끝까지 고른 쪽의 첫 연봉은 4만 4,515달러로 20% 높았지만, 고른 직장 만족은 더 낮았어요\"></p><p>&nbsp;</p><p>그런데 이 사람들이 <a href=\"https://doi.org/10.1111/j.1467-9280.2006.01677.x\">고른 직장에 더 불만</a>이었어요. 고르는 내내 불안하고 지친다는 답도 더 많았고요.</p><p>더 나은 걸 찾는 힘이 결과를 끌어올린 거예요. 다만 끝까지 남는 '그때 다른 데 갔으면' 하는 마음이 그 기쁨을 갉아먹어요.</p><p>&nbsp;</p><p><b>3. 둘이 같이 정할 땐 어떻게 맞출까요?</b></p><p><b>빠른 쪽은 기한을, 신중한 쪽은 기준을 하나씩 내놓으세요.</b></p><p>&nbsp;</p><table style=\"width:100%;border-collapse:collapse\"><tbody><tr><td style=\"padding:10px;border:1px solid #d0d0d0;text-align:center\"><b>상황</b></td><td style=\"padding:10px;border:1px solid #d0d0d0;text-align:center\"><b>빠른 쪽 한마디</b></td><td style=\"padding:10px;border:1px solid #d0d0d0;text-align:center\"><b>신중한 쪽 한마디</b></td></tr><tr><td style=\"padding:10px;border:1px solid #d0d0d0\">여행 숙소 고를 때</td><td style=\"padding:10px;border:1px solid #d0d0d0\">'금요일 밤까지만 보자'</td><td style=\"padding:10px;border:1px solid #d0d0d0\">'후기 별점 4.5 넘는 곳만 볼게'</td></tr><tr><td style=\"padding:10px;border:1px solid #d0d0d0\">큰 물건 살 때</td><td style=\"padding:10px;border:1px solid #d0d0d0\">'세 개까지만 비교하자'</td><td style=\"padding:10px;border:1px solid #d0d0d0\">'이 셋 중에서 하루만 더 볼게'</td></tr><tr><td style=\"padding:10px;border:1px solid #d0d0d0\">회사에서 안을 정할 때</td><td style=\"padding:10px;border:1px solid #d0d0d0\">'오늘은 방향만 정하자'</td><td style=\"padding:10px;border:1px solid #d0d0d0\">'숫자는 내일까지 맞춰 올게'</td></tr><tr><td style=\"padding:10px;border:1px solid #d0d0d0\">정한 뒤에 흔들릴 때</td><td style=\"padding:10px;border:1px solid #d0d0d0\">'이미 정한 거니까 가 보자'</td><td style=\"padding:10px;border:1px solid #d0d0d0\">'다른 건 보지 않기로 해'</td></tr></tbody></table><p>&nbsp;</p><p>기한만 있으면 신중한 사람이 쫓기고, 기준만 있으면 빠른 사람이 지쳐요. 둘을 같이 꺼내 놓으면 '언제까지, 무엇이 되면' 정하는지가 분명해져요.</p><p>결정이 느린 사람에게 '빨리 좀 해' 대신 '목요일까지, 이 두 가지만 확인하자'라고 말해 보세요. 고르는 속도가 눈에 띄게 달라져요.</p><p>&nbsp;</p><p><b>4. 사주로 보면 누가 먼저 정할까요?</b></p><p><b>사주에서 먼저 꺼내 보는 글자를 상관, 기준과 순서를 지키는 글자를 정관이라고 해요. 둘 다 <a href=\"https://blog.naver.com/zaoseon/224468727235\">십성</a> 가운데 하나예요.</b></p><p>상관이 겉에 있으면 생각나는 대로 먼저 해 보고 고쳐 가요. 정관이 겉에 있으면 정해 둔 기준을 하나씩 확인한 다음에 움직여요.</p><p>&nbsp;</p><p><img src=\"https://raw.githubusercontent.com/zaoseon/sns-images/main/naver/img/naver_z112_t2f.jpg\" alt=\"같은 날 다른 시에 태어난 두 사주 비교 표. 1993년 4월 3일 오전 6시생은 시 자리가 상관, 오후 2시생은 정관이에요\"></p><p>&nbsp;</p><p>🔎 1993년 4월 3일 오전 6시생은 癸酉·乙卯·甲寅·丁卯예요. 갑(甲) 일간 기준으로 시 자리에 상관 丁이 보여요. 이 사람은 '일단 해 보자'가 먼저 나와요.</p><p>같은 날 오후 2시생은 癸酉·乙卯·甲寅·辛未로, 시 자리가 정관 辛으로 바뀌어요. 이 사람은 '확인할 것부터 보자'가 먼저 나와요.</p><p>같은 날 태어나도 시 하나로 정하는 속도가 갈려요. 태어난 시까지 넣으면 <a href=\"https://astro.kasi.re.kr/life/pageView/5\">음력·절기</a>를 맞춘 여덟 글자에 여섯 운명학을 겹쳐, 일과 선택을 보는 자미두수 관록궁까지 같이 읽어요.</p><p>&nbsp;</p><table style=\"width:100%;max-width:440px;margin:0 auto;border-collapse:collapse\"><tbody><tr><td style=\"padding:12px 10px;text-align:center;border:1px solid #d0d0d0\"><b>내 여덟 글자에 상관·정관이 있는지 궁금하다면</b></td></tr><tr><td style=\"padding:12px 10px;text-align:center;border:1px solid #d0d0d0\"><span style=\"color:#9a9a9a\">[ 1993 . 04 . 03 ]</span></td></tr><tr><td style=\"padding:12px 10px;text-align:center;border:1px solid #d0d0d0\"><b><a href=\"https://zaoseon.com/?utm_source=naver&amp;utm_medium=mid#free\">내 태어난 날 글자 보기 →</a></b></td></tr></tbody></table><p>&nbsp;</p><p><b>5. 고민이 길어질 땐 어떻게 끝낼까요?</b></p><p><b>'이 정도면 됐어' 기준을 먼저 적어 두고, 그걸 넘는 첫 번째에서 멈추세요.</b></p><p>&nbsp;</p><p><img src=\"https://raw.githubusercontent.com/zaoseon/sns-images/main/naver/img/naver_z112_k1f.jpg\" alt=\"고민을 끝내는 세 단계 칸. 기준 세 개 적기, 셋을 넘는 첫 후보에서 멈추기, 나머지 닫기예요\"></p><p>&nbsp;</p><p>기준 없이 찾으면 끝이 안 나요. 비교 탭이 열두 개가 되는 건 마음이 약해서가 아니라 멈출 줄이 없어서예요.</p><p>정한 뒤에는 다른 선택지를 닫아 두세요. 장바구니를 비우고, 안 고른 집 사진을 지우는 것만으로도 '그때 그걸 할걸' 하는 마음이 줄어요.</p><p>&nbsp;</p><p><b>6. 자주 묻는 질문</b></p><p><b>Q. 결정이 느리면 기회를 놓치지 않나요?</b></p><p>A. 기한이 없을 때 놓쳐요. 마감 날짜 하나만 정해 두면, 느린 사람이 고른 답이 오히려 더 단단해요.</p><p>&nbsp;</p><p><b>Q. 결정이 빠르면 후회가 많지 않나요?</b></p><p>A. 이미 정한 걸 다시 보지 않는 사람이라 후회는 오히려 덜해요. 다만 큰 돈이 드는 일은 하루만 묵혀 보세요.</p><p>&nbsp;</p><p>여러분은 탭을 열두 개 여는 쪽인가요, '그냥 이거 사' 하는 쪽인가요?</p><p>댓글에 한 줄만 남겨 주세요.</p><p>&nbsp;</p><p><b>👇 결정장애처럼 자꾸 미루게 된다면, 결정장애일까요? 결정을 자꾸 미루는 마음, 육효로 보기</b></p><p><a href=\"https://zaoseon.com/?utm_source=naver&utm_medium=cta#free\"><img src=\"https://raw.githubusercontent.com/zaoseon/sns-images/main/naver/img/naver_cta5_1%EC%B4%88%EB%AC%B4%EB%A3%8C%ED%92%80%EC%9D%B4.jpg\" alt=\"자오선 무료 1초 풀이 안내 배너\"></a></p>",
+  "cover": "wide/naver_z112_a1.jpg",
+  "related": {
+   "id": "n44",
+   "title": "결정장애일까요? 결정을 자꾸 미루는 마음, 육효로 보기",
+   "phrase": "결정장애처럼 자꾸 미루게 된다면, 결정장애일까요? 결정을 자꾸 미루는 마음, 육효로 보기",
+   "url": "https://blog.naver.com/zaoseon/224447848723"
+  },
+  "thumbs": null,
+  "cid": null,
+  "clips": null,
+  "category": "마음 읽기",
+  "done": false,
+  "kw_vol": {},
+  "k131": "n112 11/29(K-151 새 글, n31 다시 쓰기)",
+  "source": "build_naver_112.py (n31 → n112 새 글)"
  }
 }

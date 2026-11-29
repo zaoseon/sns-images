@@ -3160,5 +3160,22 @@
    "old": "naver_z111_k1.jpg",
    "new": "naver_z111_k1f.jpg"
   }
+ ],
+ "n112": [
+  {
+   "pos": 1,
+   "old": "naver_z112_t1.jpg",
+   "new": "naver_z112_t1f.jpg"
+  },
+  {
+   "pos": 2,
+   "old": "naver_z112_t2.jpg",
+   "new": "naver_z112_t2f.jpg"
+  },
+  {
+   "pos": 3,
+   "old": "naver_z112_k1.jpg",
+   "new": "naver_z112_k1f.jpg"
+  }
  ]
 }
