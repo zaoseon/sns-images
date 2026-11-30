@@ -50,7 +50,7 @@ PR = "https://www.apa.org/news/press/releases/2013/12/performance-anxiety"   # A
 N58 = "https://blog.naver.com/zaoseon/224468727235"   # 십성 뜻 한눈에(노출 '예')
 head = ["<b>발표 5분 전, 손끝은 차갑고 심장 소리가 귀까지 올라와요. 속으로 '진정하자, 진정하자'를 몇 번째 외우는 중이죠.</b>",
         "그런데 진정하려 할수록 더 떨려요. 압박감에 강한 사람은 덜 떨리는 사람이 아니에요. 똑같이 뛰는 심장을 '이제 시작이구나' 하는 신호로 읽는 사람이에요.",
-        "노래방 기계로 잰 실험에서는 부르기 직전 한마디만 바꿨는데, 정확도가 53%에서 80%로 갈렸어요."]
+        "노래방 기계로 잰 실험에서는 부르기 직전 한마디만 바꿨는데, 노래 점수가 눈에 띄게 달라졌어요."]
 toc_q = ["압박감에 왜 몸부터 떨릴까요?", "'진정하자'와 '설렌다', 어느 쪽이 나을까요?", "순간마다 뭐라고 말하면 될까요?",
          "사주로 보면 압박에 강한 사람은 누구일까요?", "다음 압박이 오면 무엇부터 할까요?", "자주 묻는 질문"]
 sec1 = P("<b>몸이 중요한 순간을 앞두고 힘을 끌어올리는 중이라서요.</b>",
@@ -92,10 +92,10 @@ def _have(n): return os.path.exists(os.path.join(HERE, "img", n))
 def build():
     for d_ in ("wide", "m1280", "master"): os.makedirs(os.path.join(HERE, "img", d_), exist_ok=True)
     c = V.Ctx(PAL); made = []
-    a4 = f"wide/naver_z{KEY}_a1.jpg"   # 표지 항목은 한글만(한자는 글꼴에 없어 네모)
+    a4 = f"wide/naver_z{KEY}_a2.jpg"   # 표지 항목은 한글만(한자는 글꼴에 없어 네모)
     if not _have(a4):
         V.render(PID + "_new", {"d": "N", "el": "흙", "kick": "압박감에 강한 사람", "hook": ["떨릴 때", "'설렌다' 한마디"], "sub": "노래방 실험과 사주 편관",
-                                "items": ["80%·53%", "113명", "편관·식신"]}, os.path.join(HERE, "img", a4), PAL)
+                                "items": ["한마디", "113명", "편관·식신"]}, os.path.join(HERE, "img", a4), PAL)
     made.append(a4)
     nm = {"S": f"naver_z{KEY}_t1.jpg", "C": f"naver_z{KEY}_t2.jpg", "K": f"naver_z{KEY}_k1.jpg"}
     if not _have(nm["S"]):
@@ -143,7 +143,7 @@ def build():
         shutil.copy(os.path.join(HERE, "img", f), dst)
     return body, a4, made
 
-TITLE = "압박감에 강한 이유, 떨릴 때 한마디로 갈린 80% 대 53%"
+TITLE = "압박감에 강한 사람 특징, 발표 5분 전 떨릴 때 하는 한마디"
 TAGS = ["압박감", "멘탈강한사람", "스트레스에강한사람", "위기에강한사람", "발표긴장", "면접긴장", "편관", "식신", "십성", "자오선"]
 REL = {"id": "n45", "title": "무기력, 퇴근 후 아무것도 하기 싫은 이유와 방전 3가지",
        "phrase": "압박이 끝나고 나서 무기력이 몰려온다면, 무기력, 퇴근 후 아무것도 하기 싫은 이유와 방전 3가지",

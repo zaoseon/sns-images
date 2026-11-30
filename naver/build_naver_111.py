@@ -50,7 +50,7 @@ KASI = "https://astro.kasi.re.kr/life/pageView/5"                 # 한국천문
 N58 = "https://blog.naver.com/zaoseon/224468727235"   # 십성 뜻 한눈에(노출 '예')
 head = ["<b>'다 같이 모여서 정리해 보죠.' 회의실에선 한마디도 못 했는데, 자리로 돌아오니 30분 만에 정리안이 나와요.</b>",
         "혼자 일할 때 더 잘하는 사람은 사람을 피하는 사람이 아니에요. 생각을 끝까지 이어 붙인 다음에 말해야 제 실력이 나오는 사람이에요.",
-        "벽을 없애고 다 같이 앉게 한 회사에선, 오히려 마주 보고 나눈 대화가 72% 줄었어요."]
+        "벽을 없애고 다 같이 앉게 한 회사에선, 오히려 마주 보고 나누는 대화가 확 줄었어요."]
 toc_q = ["혼자 일할 때 왜 더 잘될까요?", "벽을 없애면 대화가 늘까요?", "혼자 일하는 시간은 어떻게 지킬까요?",
          "사주로 보면 누가 혼자일 때 힘이 날까요?", "혼자 일하는 사람은 협업을 어떻게 할까요?", "자주 묻는 질문"]
 sec1 = P("<b>생각을 처음부터 끝까지 끊기지 않고 이어 붙일 시간이 생겨서요.</b>",
@@ -92,10 +92,10 @@ def _have(n): return os.path.exists(os.path.join(HERE, "img", n))
 def build():
     for d_ in ("wide", "m1280", "master"): os.makedirs(os.path.join(HERE, "img", d_), exist_ok=True)
     c = V.Ctx(PAL); made = []
-    a4 = f"wide/naver_z{KEY}_a1.jpg"   # 표지 항목은 한글만(한자는 글꼴에 없어 네모)
+    a4 = f"wide/naver_z{KEY}_a2.jpg"   # 표지 항목은 한글만(한자는 글꼴에 없어 네모)
     if not _have(a4):
-        V.render(PID + "_new", {"d": "N", "el": "흙", "kick": "혼자 일할 때 더 잘하는 사람", "hook": ["벽을 없애자", "대화가 72% 뚝"], "sub": "열린 사무실 실험과 사주 인성",
-                                "items": ["72%", "52명", "편인·정인"]}, os.path.join(HERE, "img", a4), PAL)
+        V.render(PID + "_new", {"d": "N", "el": "흙", "kick": "혼자 일할 때 더 잘하는 사람", "hook": ["회의실에선 입 꾹", "자리에선 술술"], "sub": "열린 사무실 실험과 사주 인성",
+                                "items": ["혼자 30분", "52명", "편인·정인"]}, os.path.join(HERE, "img", a4), PAL)
     made.append(a4)
     nm = {"S": f"naver_z{KEY}_t1.jpg", "C": f"naver_z{KEY}_t2.jpg", "K": f"naver_z{KEY}_k1.jpg"}
     if not _have(nm["S"]):
@@ -143,7 +143,7 @@ def build():
         shutil.copy(os.path.join(HERE, "img", f), dst)
     return body, a4, made
 
-TITLE = "혼자 일할 때 더 잘하는 이유, 대화 72% 줄어든 사무실 실험"
+TITLE = "혼자 일할 때 더 잘하는 이유, 회의 뒤 30분이면 정리돼요"
 TAGS = ["혼자일할때", "혼자일하는게편한사람", "집중력", "몰입", "회의", "열린사무실", "인성", "편인", "십성", "자오선"]
 REL = {"id": "n42", "title": "예민한 사람이 쉽게 피곤한 이유, 감각이 큰 사람의 마음",
        "phrase": "사람 많은 자리에서 유독 예민해진다면, 예민한 사람이 쉽게 피곤한 이유, 감각이 큰 사람의 마음",

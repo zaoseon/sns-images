@@ -50,7 +50,7 @@ KASI = "https://astro.kasi.re.kr/life/pageView/5"                               
 N58 = "https://blog.naver.com/zaoseon/224468727235"   # 십성 뜻 한눈에(노출 '예')
 head = ["<b>복사기 앞에 줄 서 있는데, 뒤에서 누가 '저 다섯 장만 먼저 해도 될까요? 급해서요' 하면 어쩐지 비켜 주게 되잖아요.</b>",
         "설득력 있는 사람은 말을 화려하게 하는 사람이 아니에요. 부탁 끝에 '~해서요' 한마디를 붙여, 듣는 사람이 고개를 끄덕일 자리를 먼저 만들어 주는 사람이에요.",
-        "실제로 도서관 복사기 앞에서 이 한마디를 붙였더니, 들어준 사람이 60%에서 94%로 늘었어요."]
+        "실제로 도서관 복사기 앞에서 이 한마디를 붙였더니, 먼저 쓰게 비켜 준 사람이 눈에 띄게 늘었어요."]
 toc_q = ["말 잘하는 사람과 설득력 있는 사람은 뭐가 다를까요?", "'왜냐하면' 한마디가 정말 통할까요?", "이유를 붙여도 안 통할 때는 언제일까요?",
          "사주로 보면 누가 이유부터 말할까요?", "부탁할 때 바로 쓸 수 있는 말은요?", "자주 묻는 질문"]
 sec1 = P("<b>말 잘하는 사람은 듣기 좋게 말하고, 설득력 있는 사람은 들어줄 이유를 줘요.</b>",
@@ -94,10 +94,10 @@ def _have(n): return os.path.exists(os.path.join(HERE, "img", n))
 def build():
     for d_ in ("wide", "m1280", "master"): os.makedirs(os.path.join(HERE, "img", d_), exist_ok=True)
     c = V.Ctx(PAL); made = []
-    a4 = f"wide/naver_z{KEY}_a1.jpg"   # 표지 항목은 한글만(한자는 글꼴에 없어 네모)
+    a4 = f"wide/naver_z{KEY}_a2.jpg"   # 표지 항목은 한글만(한자는 글꼴에 없어 네모)
     if not _have(a4):
-        V.render(PID + "_new", {"d": "N", "el": "불", "kick": "설득력 있는 말", "hook": ["이유 한마디로", "60%가 94%로"], "sub": "복사기 앞 실험과 사주 정인·식신",
-                                "items": ["94%", "120명", "정인·식신"]}, os.path.join(HERE, "img", a4), PAL)
+        V.render(PID + "_new", {"d": "N", "el": "불", "kick": "설득력 있는 말", "hook": ["부탁 끝에", "이 한마디"], "sub": "복사기 앞 실험과 사주 정인·식신",
+                                "items": ["한마디", "120명", "정인·식신"]}, os.path.join(HERE, "img", a4), PAL)
     made.append(a4)
     nm = {"S": f"naver_z{KEY}_t1.jpg", "C": f"naver_z{KEY}_t2.jpg", "K": f"naver_z{KEY}_k1.jpg"}
     if not _have(nm["S"]):
@@ -145,7 +145,7 @@ def build():
         shutil.copy(os.path.join(HERE, "img", f), dst)
     return body, a4, made
 
-TITLE = "설득력 있는 사람 특징, '왜냐하면' 한마디에 60%가 94%로"
+TITLE = "설득력 있는 사람 특징, 복사 5장 부탁 끝에 붙이는 한마디"
 TAGS = ["설득력", "설득하는법", "말잘하는법", "말잘하는사람", "화술", "부탁하는법", "정인", "식신", "십성", "자오선"]
 REL = {"id": "n41", "title": "낯가림 심한 사람, 3가지 풀이로 본 말이 줄어드는 이유",
        "phrase": "낯가림 때문에 사람 앞에서 말이 줄어든다면, 낯가림 심한 사람, 3가지 풀이로 본 말이 줄어드는 이유",
@@ -154,7 +154,7 @@ KW_VOL = (json.load(open(os.path.join(SITE, "data", "keywords", "kw_volume.json"
 INTENT = {"keywords": ["설득력", "설득하는법", "말잘하는법", "말잘하는사람", "화술"],
           "keyword_src": "n113 씨앗 요청(11/30 11:5x) · kw-volume 결과로 채움",
           "intent": "방법을 알고 싶다", "intent_note": "말 잘하는 것과 설득력의 차이, 이유 한마디의 힘, 큰 부탁에서 달라지는 점, 사주로 보는 정인·식신, 부탁할 때 바로 쓰는 말",
-          "first3": "복사기 앞 끼어들기 부탁. 설득력 있는 사람은 부탁 끝에 '~해서요' 한마디를 붙여 고개를 끄덕일 자리를 먼저 만드는 사람이에요. 60%가 94%로.",
+          "first3": "복사기 앞 끼어들기 부탁. 설득력 있는 사람은 부탁 끝에 '~해서요' 한마디를 붙여 고개를 끄덕일 자리를 먼저 만드는 사람이에요.",
           "answer_keys": ["듣기 좋은 말보다 들어줄 이유", "작은 부탁 60%→93·94%", "큰 부탁 24%·24%·42%", "정인은 이유부터 식신은 풀어서", "이유 없이/붙여서 표"],
           "community_q": [], "order": toc_q,
           "images": ["복사기 실험 비교(compare)", "같은 날 두 시 사주 비교(compare)", "부탁 전에 세 가지(checklist)"],

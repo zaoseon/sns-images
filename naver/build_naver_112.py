@@ -51,7 +51,7 @@ KASI = "https://astro.kasi.re.kr/life/pageView/5"                               
 N58 = "https://blog.naver.com/zaoseon/224468727235"   # 십성 뜻 한눈에(노출 '예')
 head = ["<b>노트북 하나 사려고 비교 탭을 열두 개 띄운 밤, 친구는 '그냥 이거 사' 한마디로 끝냈어요.</b>",
         "결정이 느린 사람은 우유부단한 사람이 아니에요. '이 정도면 됐어'보다 '더 나은 게 있을 텐데'가 먼저 떠오르는 사람이에요.",
-        "졸업반 548명의 취업을 끝까지 따라가 보니, 끝까지 고른 쪽이 연봉은 20% 더 받고도 만족은 덜했어요."]
+        "졸업반 548명의 취업을 끝까지 따라가 보니, 끝까지 고른 쪽이 연봉은 더 받고도 만족은 덜했어요."]
 toc_q = ["결정이 빠른 사람과 느린 사람, 누가 맞을까요?", "끝까지 고르면 결과가 더 좋을까요?", "둘이 같이 정할 땐 어떻게 맞출까요?",
          "사주로 보면 누가 먼저 정할까요?", "고민이 길어질 땐 어떻게 끝낼까요?", "자주 묻는 질문"]
 sec1 = P("<b>둘 다 맞아요. 멈추는 자리가 다를 뿐이에요.</b>",
@@ -93,10 +93,10 @@ def _have(n): return os.path.exists(os.path.join(HERE, "img", n))
 def build():
     for d_ in ("wide", "m1280", "master"): os.makedirs(os.path.join(HERE, "img", d_), exist_ok=True)
     c = V.Ctx(PAL); made = []
-    a4 = f"wide/naver_z{KEY}_a1.jpg"   # 표지 항목은 한글만(한자는 글꼴에 없어 네모)
+    a4 = f"wide/naver_z{KEY}_a2.jpg"   # 표지 항목은 한글만(한자는 글꼴에 없어 네모)
     if not _have(a4):
-        V.render(PID + "_new", {"d": "N", "el": "나무", "kick": "결정이 느린 사람", "hook": ["끝까지 골랐더니", "연봉 20% 더"], "sub": "졸업생 548명 실험과 사주 상관·정관",
-                                "items": ["20%", "548명", "상관·정관"]}, os.path.join(HERE, "img", a4), PAL)
+        V.render(PID + "_new", {"d": "N", "el": "나무", "kick": "결정이 느린 사람", "hook": ["탭 열두 개째", "아직 고르는 중"], "sub": "졸업생 548명 실험과 사주 상관·정관",
+                                "items": ["끝까지 비교", "548명", "상관·정관"]}, os.path.join(HERE, "img", a4), PAL)
     made.append(a4)
     nm = {"S": f"naver_z{KEY}_t1.jpg", "C": f"naver_z{KEY}_t2.jpg", "K": f"naver_z{KEY}_k1.jpg"}
     if not _have(nm["S"]):
@@ -144,7 +144,7 @@ def build():
         shutil.copy(os.path.join(HERE, "img", f), dst)
     return body, a4, made
 
-TITLE = "결정이 느린 이유, 연봉 20% 더 받고도 덜 만족한 졸업생들"
+TITLE = "결정이 느린 이유, 비교 탭 12개 띄우고 아직 고르는 중이라면"
 TAGS = ["결정이느린사람", "우유부단", "신중한성격", "선택장애", "결정장애", "최대화", "상관", "정관", "십성", "자오선"]
 REL = {"id": "n44", "title": "결정장애일까요? 결정을 자꾸 미루는 마음, 육효로 보기",
        "phrase": "결정장애처럼 자꾸 미루게 된다면, 결정장애일까요? 결정을 자꾸 미루는 마음, 육효로 보기",
