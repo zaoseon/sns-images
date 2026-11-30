@@ -18,7 +18,9 @@
 (function(){
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), mix=(a,b,p)=>a+(b-a)*p;
 const ease=x=>{x=cl(x);return 1-Math.pow(1-x,3)}, eio=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
-function sp(t,k=14,z=.72){if(t<=0)return 0;const wd=k*Math.sqrt(1-z*z);return 1-Math.exp(-z*k*t)*(Math.cos(wd*t)+(z*k/wd)*Math.sin(wd*t))}
+// 대표 2026-11-27 'UI 인터랙션 룩'(rules_master reel.ui_look): 통통 튀는 스프링 넘침·바운스 전면 제거 — 기본은 넘침 없는 임계 감쇠. window.ZS_LOOK='legacy' 만 옛 스프링
+const UI_LOOK=()=>!(typeof window!=='undefined'&&window.ZS_LOOK==='legacy');
+function sp(t,k=14,z=.72){if(t<=0)return 0;if(UI_LOOK())return 1-(1+k*t)*Math.exp(-k*t);const wd=k*Math.sqrt(1-z*z);return 1-Math.exp(-z*k*t)*(Math.cos(wd*t)+(z*k/wd)*Math.sin(wd*t))}
 const H=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
 const FX={cl,mix,ease,eio,sp,H};
 FX.LIST={
@@ -74,8 +76,15 @@ FX.LIST=Object.assign(FX.LIST,{
  '물결링':'#27 빛점에서 동심원이 퍼짐','허브연결':'#29 가운데 아이콘에 노드가 선으로 붙고 숫자가 셈','로고조립':'#31 조각이 날아와 로고가 됨',
  '별폭발':'#32 점이 선 다발로 터지고 둘레 글자가 돎','글자늘이기':'#33 자간이 쫙 벌어지며 화면을 가로지름','이징비교줄':'#34 여섯 줄 점이 서로 다른 속도로 A→B',
  '트루쳇무늬':'#36 반원 타일 무늬가 깔리고 색이 휩쓺','회전별표':'#39 별표가 돌며 로고 옆에 붙음','영상벽':'#40 카드 벽이 옆으로 흐름'});
-const ez={lin:x=>x,inq:x=>x*x*x,outq:x=>1-Math.pow(1-x,3),io:x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,back:x=>{const c=1.7;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)},el:x=>x<=0?0:x>=1?1:Math.pow(2,-10*x)*Math.sin((x*10-.75)*2.094)+1};
-FX.ez=ez;
+// cubic-bezier(x1,y1,x2,y2) — CSS 와 같은 곡선(뉴턴법 + 이분법). UI 룩 기본 (0.25,0.1,0.25,1) 관성 감속
+const bez=(x1,y1,x2,y2)=>{const cx=3*x1,bx=3*(x2-x1)-cx,ax=1-cx-bx,cy=3*y1,by=3*(y2-y1)-cy,ay=1-cy-by,X=u=>((ax*u+bx)*u+cx)*u,Y=u=>((ay*u+by)*u+cy)*u,dX=u=>(3*ax*u+2*bx)*u+cx;
+ return x=>{x=cl(x);let u=x;for(let i=0;i<8;i++){const e=X(u)-x,d=dX(u);if(Math.abs(e)<1e-6)break;if(Math.abs(d)<1e-6)break;u-=e/d}if(u<0||u>1||Math.abs(X(u)-x)>1e-4){let a=0,b=1;u=x;for(let i=0;i<30;i++){X(u)<x?a=u:b=u;u=(a+b)/2}}return Y(u)}};
+const uiEase=bez(.25,.1,.25,1);
+const ez={lin:x=>x,inq:x=>x*x*x,outq:x=>1-Math.pow(1-x,3),io:x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,
+ back:x=>{if(UI_LOOK())return uiEase(x);const c=1.7;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)},   // UI 룩: 넘쳤다 돌아오기 끔
+ el:x=>{if(UI_LOOK())return uiEase(x);return x<=0?0:x>=1?1:Math.pow(2,-10*x)*Math.sin((x*10-.75)*2.094)+1},  // UI 룩: 탄성 끔
+ ui:uiEase};
+FX.ez=ez;FX.bez=bez;FX.uiEase=uiEase;FX.UI_LOOK=UI_LOOK;
 FX.loaderLine=(g,t,t0,{x=FX.cx,y=FX.cy,w=800,color='#fff'})=>{const T=t-t0;if(T<0)return;g.save();g.strokeStyle=color;g.lineWidth=8;g.lineCap='round';
  if(T<.7){g.beginPath();g.arc(x,y,40,T*9,T*9+4.2);g.stroke()}else{const p=eio((T-.7)/.5);g.beginPath();g.moveTo(x-w/2*p,y);g.lineTo(x+w/2*p,y);g.stroke()}g.restore()};
 FX.dotLand=(g,t,t0,{x=900,y=1000,r=34,color='#FF7A1A',h=500})=>{const T=t-t0;if(T<0)return;let yy,sx=1,sy=1;
@@ -668,5 +677,50 @@ const sf=FX.slotFit;FX.slotFit=function(g,t,t0,o={}){(o.words||[]).forEach((w,i)
 W('hookJump','타이포팝');W('textWipe','와이프');
 const rb=FX.reelBase;FX.reelBase=function(o={}){if(typeof window!=='undefined'){window.__zsReelBase=1;if(window.SFX_AUTO===undefined)window.SFX_AUTO=true}const r=rb.apply(this,arguments);(r.stops||[]).forEach(s=>FX.ev('히트스톱',s.t));if(r.strobeT!=null)FX.ev('반전',r.strobeT);return r};   // K-325: 기본으로 켠 히트스톱·반전도 사건으로(효과음 자동)
 })();
+// ── UI 인터랙션 룩(대표 2026-11-27 '릴스 모션그래픽 & 사운드 렌더링 규격', 값 rules_master reel.ui_look) ──
+// 글꼴·크기·여백 격자·타이포 자산은 그대로(글꼴은 부르는 쪽이 넘김). 바뀌는 것: 넘침 없는 감속 곡선 · 미세 켄번즈 · 어절 시차 페이드업 · 마우스 커서 동작 · 컴포넌트 모핑 · 마지막 장면만 스냅 펀치 · UI 효과음 1:1
+(function(){const FX=typeof window!=='undefined'&&window.FXK;if(!FX)return;const {cl,mix}=FX,UI=FX.UI_LOOK,E=FX.uiEase,L=(typeof window!=='undefined'&&window.ZS_UI)||{};
+const STEP=L.어절_기본_s||.2,RISE=L.어절_상승_px||28,WDUR=L.어절_길이_s||.45,KB=(L.켄번즈||{}).확대||[1,1.04],PAN=(L.켄번즈||{}).패닝_px||24,PUNCH=(L.펀치||{}).확대||1.06;
+const SFXMAP=Object.assign({click:'마우스클릭',slider:'스크롤',toggle:'스위치',tab:'금속딸깍',type:'타건',morph:'소프트우쉬',move:'소프트우쉬'},((L.효과음||{}).동작_매핑)||{});
+// 옛 기법 중 튀는 것: UI 룩이면 끔(예비동작 되감기·공 튀기기·낱말 BOUNCE/SPIN·카메라 흔들림, 펀치는 마지막 한 번만)
+const _an=FX.anticip;FX.anticip=(t,t0,o={})=>_an(t,t0,UI()?Object.assign({},o,{back:0}):o);
+const _ball=FX.ball;FX.ball=(g,t,t0,o={})=>_ball(g,t,t0,UI()?Object.assign({},o,{hops:0}):o);
+const _verb=FX.verb;FX.verb=(g,t,t0,o={})=>{if(UI()&&/^(bounce|spin)$/.test(o.act||''))return FX.staggerWords(g,t,t0,{text:o.word,font:o.font,x:o.x,y:o.y,color:o.color});return _verb(g,t,t0,o)};
+FX.EZ.spring=x=>UI()?E(x):FX.sp(x,16,.6);
+const _pop=FX.EZ.pop;if(_pop)FX.EZ.pop=x=>UI()?E(x):_pop(x);   // 타이포팝·직격 훅의 오버슈트 팝 → 감속 곡선
+// 카메라: 흔들림 0 · 펀치는 마지막 한 번 · 히트스톱(멈칫)·스냅드리프트 끔 · 장면마다 켄번즈(1.00→1.04 감속 + 좌우 번갈아 패닝)
+const _cs=FX.camSetup;FX.camSetup=(o={})=>{if(UI()){const h=(o.hits||[]).slice().sort((a,b)=>a-b);o=Object.assign({},o,{shake:0,hits:h.length?[h[h.length-1]]:[],snap:null,stops:[],drift:0})}return _cs(o)};
+const _ca=FX.camAt;FX.camAt=t=>{const c=_ca(t);if(!UI()||!FX._cam)return c;const S=FX._cam.scenes||[],i=S.findIndex(([a,b])=>t>=a&&t<b);
+ if(i>=0){const [a,b]=S[i],p=E((t-a)/Math.max(.01,b-a));c.s*=mix(KB[0],KB[1],p);c.dx+=(i%2?-1:1)*PAN*(p-.5);FX.mark('켄번즈')}return c};
+// 릴스 기본 틀(F.reelBase): UI 룩이면 반전 스트로브(번쩍) 끔 · 히트스톱 없음(카메라 쪽) — 컷·템포·박자는 그대로
+const _rb=FX.reelBase;if(_rb)FX.reelBase=function(o={}){return _rb.call(this,UI()?Object.assign({},o,{strobe:false,stops:[]}):o)};
+// ① 켄번즈: 장면 [t0,t1] 동안 1.00→1.04 미세 확대 + 패닝(넘침 없음). g.save() 뒤 부르고 장면을 그린 다음 g.restore()
+FX.kenBurns=(g,t,t0,t1,{x=FX.cx,y=FX.cy,dir=1,s0=KB[0],s1=KB[1],pan=PAN}={})=>{const p=E((t-t0)/Math.max(.01,t1-t0)),s=mix(s0,s1,p);g.translate(x+dir*pan*(p-.5),y);g.scale(s,s);g.translate(-x,-y);FX.mark('켄번즈')};
+// ② 어절 시차 페이드업: 문장을 통째로 띄우지 않고 어절마다 step(0.15~0.25초) 늦게 아래→위·투명→불투명
+FX.staggerWords=(g,t,t0,{text,font='800 84px PL',x=FX.cx,y=FX.cy,color='#111',step=STEP,dur=WDUR,rise=RISE,align='center',keys=[],keyColor=null}={})=>{const ws=String(text||'').split(/\s+/).filter(Boolean);if(!ws.length)return;g.save();g.font=font;g.textBaseline='middle';
+ const sp_=g.measureText(' ').width,W=ws.map(w=>g.measureText(w).width),tot=W.reduce((a,b)=>a+b,0)+sp_*(ws.length-1);let cx=align==='left'?x:x-tot/2;g.textAlign='left';
+ ws.forEach((w,i)=>{const p=E((t-t0-i*step)/dur);if(p>0){g.globalAlpha=p;g.fillStyle=(keyColor&&keys.includes(w))?keyColor:color;g.fillText(w,cx,y+(1-p)*rise)}cx+=W[i]+sp_});g.restore();FX.mark('어절시차')};
+// ③ 마우스 커서: path=[{t,x,y,act}] — 앞 점에서 다음 점까지 감속 곡선으로 이동, act 시각에 누름(살짝 작아짐)+얇은 원. 동작 사건은 FX.ev 로 남김(자동 효과음)
+FX.cursor=(g,t,{path=[],size=54,color='#111',edge='#fff',ring='rgba(0,0,0,.18)'}={})=>{if(!path.length||t<path[0].t)return;let i=0;while(i<path.length-1&&t>=path[i+1].t)i++;const A=path[i],B=path[Math.min(i+1,path.length-1)];
+ const mv=B.t>A.t?E((t-A.t)/Math.max(.01,(B.mv||Math.min(.7,Math.max(.35,B.t-A.t))))):1,px=A===B?A.x:mix(A.x,B.x,mv),py=A===B?A.y:mix(A.y,B.y,mv);
+ const hit=path.filter(p=>p.act&&p.act!=='move'&&t>=p.t&&t<p.t+.35).pop();g.save();
+ if(hit){const u=(t-hit.t)/.35;g.strokeStyle=ring;g.lineWidth=4;g.globalAlpha=1-u;g.beginPath();g.arc(hit.x,hit.y,20+E(u)*46,0,7);g.stroke();g.globalAlpha=1}
+ const press=hit&&t<hit.t+.12?.86:1;g.translate(px,py);g.scale(press,press);g.beginPath();g.moveTo(0,0);g.lineTo(0,size);g.lineTo(size*.27,size*.75);g.lineTo(size*.45,size*1.08);g.lineTo(size*.58,size*1.02);g.lineTo(size*.41,size*.69);g.lineTo(size*.74,size*.69);g.closePath();
+ g.fillStyle=color;g.strokeStyle=edge;g.lineWidth=5;g.stroke();g.fill();g.restore();path.forEach(p=>{if(p.act&&t>=p.t)FX.ev&&FX.ev('커서_'+p.act,p.t)});FX.mark('마우스커서')};
+// 커서 동작 → 효과음 큐(같은 시각, 프레임 단위로 맞춤): window.SFX=[...FX.uiCues(path)]
+FX.uiCues=(path,{fps=30}={})=>path.filter(p=>p.act&&SFXMAP[p.act]).map(p=>({t:Math.round(p.t*fps)/fps,k:SFXMAP[p.act],ui:p.act,lead:0}));
+// ④ 컴포넌트 모핑: 버튼 → 로더(원으로 줄며 도는 호) → 카드(펼쳐짐). times=[로더 시작, 카드 시작]
+FX.morphUI=(g,t,{x=FX.cx,y=FX.cy,btn=[560,130],card=[860,520],label='',font='800 48px PL',fill='#111',ink='#fff',times=[0,1],dur=.45,draw=null}={})=>{const [ta,tb]=times,pa=E((t-ta)/dur),pb=E((t-tb)/dur);
+ const d=btn[1],w=pb>0?mix(d,card[0],pb):mix(btn[0],d,pa),h=pb>0?mix(d,card[1],pb):btn[1],r=pb>0?mix(d/2,36,pb):mix(d/2*.55,d/2,pa);g.save();g.fillStyle=fill;g.beginPath();g.roundRect(x-w/2,y-h/2,w,h,Math.min(r,w/2,h/2));g.fill();
+ if(pa<=0&&label){g.fillStyle=ink;g.font=font;g.textAlign='center';g.textBaseline='middle';g.fillText(label,x,y)}
+ else if(pa>0&&pb<=0){g.globalAlpha=pa;g.strokeStyle=ink;g.lineWidth=8;g.lineCap='round';const a0=(t-ta)*6.2;g.beginPath();g.arc(x,y,d*.26,a0,a0+4.2);g.stroke()}
+ else if(pb>=.6&&draw){g.globalAlpha=E((pb-.6)/.4);draw({x0:x-w/2,y0:y-h/2,w,h})}g.restore();FX.mark('컴포넌트모핑')};
+// ⑤ 스냅 펀치·마커: 마지막 핵심 키워드·금액에만(html_motion 관문이 마지막 장면 밖 사용을 막음)
+FX.snapPunch=(g,t,t0,{text,font='800 140px PL',x=FX.cx,y=FX.cy,color='#111',marker=null,dur=.18}={})=>{const u=t-t0;if(u<0)return;const p=E(u/dur),s=u<dur?mix(PUNCH,1,p):1;g.save();g.font=font;g.textAlign='center';g.textBaseline='middle';
+ if(marker){const w=g.measureText(text).width,fs=parseFloat(font.match(/(\d+)px/)[1]);g.fillStyle=marker;g.fillRect(x-w/2-fs*.12,y+fs*.05,(w+fs*.24)*E(u/.3),fs*.42)}
+ g.translate(x,y);g.scale(s,s);g.fillStyle=color;g.fillText(text,0,0);g.restore();if(typeof window!=='undefined')(window.__zsPunch=window.__zsPunch||{})[t0.toFixed(3)]=1;FX.mark('스냅펀치')};
+FX.LIST=Object.assign(FX.LIST,{'켄번즈':'장면마다 1.00→1.04 미세 확대·패닝(UI 룩)','어절시차':'어절마다 0.2초 늦게 아래→위 페이드업(UI 룩)','마우스커서':'포인터가 버튼 클릭·슬라이더·토글·탭을 직접 조작(UI 룩)',
+ '컴포넌트모핑':'버튼이 로더로 줄고 카드로 펼쳐짐(UI 룩)','스냅펀치':'마지막 핵심 키워드·금액에만 짧게 꽂힘(UI 룩)'});
+})();
 // 프롬프트 100 기법(motion_fx100.js)을 같이 불러온다 — 페이지는 motion_fx.js 하나만 넣으면 된다
-(function(){if(typeof document!=='undefined'&&document.currentScript&&document.readyState==='loading'){document.write('<script src="'+document.currentScript.src.replace(/[^/]*$/,'')+'motion_fx100.js"><\/script>')}})();
+(function(){if(typeof document!=='undefined'&&document.currentScript&&document.readyState==='loading'){const b_=document.currentScript.src.replace(/[^/]*$/,'');document.write('<script src="'+b_+'motion_fx100.js"><\/script>');document.write('<script src="'+b_+'motion_uikit.js"><\/script>')}})();   // 대표 2026-11-28 UI 조작 룩 프리셋 풀(motion_uikit.js)

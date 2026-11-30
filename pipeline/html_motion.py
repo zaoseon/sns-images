@@ -115,6 +115,16 @@ async def _shoot(html, 초, fps, w, h, tmp, 한계, 구역, 블러=1, ch="reel",
 BEAT = None   # K-294: tools/beat_grid.py 로 잰 {bpm, offset} — main 의 --음악=<파일> 이 채운다. 페이지는 F.BEAT.T(k)
 
 
+def UI룩():
+    """rules_master reel.ui_look(대표 2026-11-27 'UI 인터랙션 룩'). 사본 엔진은 옆 저장소 kcos-motion 의 마스터를 읽고, 못 찾으면 빈 값(엔진 기본값)."""
+    for r in (os.path.join(os.path.dirname(HERE), "rules", "rules_master.json"), os.path.join(os.path.dirname(os.path.dirname(HERE)), "kcos-motion", "rules", "rules_master.json")):
+        try:
+            return json.load(open(r, encoding="utf-8"))["reel"]["ui_look"]
+        except Exception:
+            continue
+    return {}
+
+
 def _spec_js(ch="reel"):
     """channel_specs 값을 페이지에 넣는다(window.ZS_SPEC) + 캔버스 글자 위치 기록기.
     11/11 대표 "채널 별 콘텐츠 안전영역 … 기억하지?": 캔버스 릴스 4편이 안전 영역을 안 지켰다.
@@ -122,6 +132,7 @@ def _spec_js(ch="reel"):
     C = CS.CH[ch]; z = {r[0]: list(r[1:5]) for r in C["zones"]}
     spec = dict(safe=list(C["safe"]), top=z["상단 고정"], bottom=z["하단 고정"])
     return (("window.ZS_BEAT=" + json.dumps({"bpm": BEAT["bpm"], "offset": BEAT["offset"]}) + ";" if BEAT else "") +   # K-294 박자 격자(--음악)
+            "window.ZS_UI=" + json.dumps(UI룩(), ensure_ascii=False) + ";" +
             "window.ZS_BRAND=" + json.dumps(브랜드(), ensure_ascii=False) + ";window.ZS_SPEC=" + json.dumps(spec) + ";window.__zsTxt=[];window.__zsFrame=0;"
             "(function(){const P=CanvasRenderingContext2D.prototype;['fillText','strokeText'].forEach(k=>{const o=P[k];P[k]=function(s,x,y,...r){"
             "try{if(!(window.__zsFrame||window.__zsBG)&&this.canvas&&this.canvas.isConnected&&this.globalAlpha>0.15&&String(s).trim()){const m=this.measureText(s),T=this.getTransform(),"
@@ -360,6 +371,18 @@ def 대본_검사(pg, 초, ch="reel"):
     if len(_grp) > 1 and _grp[0][0] == 0 and _grp[-1][-1] == 11: _grp[0] = _grp.pop() + _grp[0]
     _bgc = _np.asarray(_Im.open(_io.BytesIO(pg.screenshot())).convert("RGB"))[_y0 + 5, 5] / 255.0
     _allow = 2 if (max(_bgc) - min(_bgc)) / max(max(_bgc), 1e-6) > .35 else 1
+    # 대표 2026-11-28 '색규칙 예외로': 허용 포스터 팔레트 편(window.ZS_PALETTE, 브랜드 포스터_팔레트.색무리_예외.켬)은
+    # 그 팔레트 세 색의 색상 무리(±30°)를 셈에서 빼고, 팔레트 밖 유채색 무리는 하나라도 있으면 막는다. 그 밖의 편은 K-043·K-237 그대로.
+    _zp = pg.evaluate("window.ZS_PALETTE||null"); _PR = (브랜드().get("reel_rules") or {}).get("포스터_팔레트") or {}
+    _BR = (브랜드().get("reel_rules") or {}).get("브랜딩_팔레트") or {}
+    if _zp and ((_zp.get("세트") != "branding" and (_PR.get("색무리_예외") or {}).get("켬") and _zp.get("번호") in (_PR.get("허용") or []))
+                or (_zp.get("세트") == "branding" and _BR.get("켬") and _BR.get("색무리_예외") and _zp.get("번호") in (_BR.get("후보") or []))):   # 대표 11/28 브랜딩 세트 시안
+        _pb = set()
+        for _hx in _zp.get("색") or []:
+            _c = [int(_hx.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+            if max(_c) > .15 and (max(_c) - min(_c)) / max(_c) > .2:   # 팔레트 색은 밝기 기준선(0.3) 아래여도 그 색상을 뺌(20번 남색 #24364B 밝기 0.294)
+                _b0 = int(_cs.rgb_to_hsv(*_c)[0] * 360 // 30); _pb |= {(_b0 - 1) % 12, _b0, (_b0 + 1) % 12}
+        _grp = [g_ for g_ in _grp if not set(g_) & _pb]; _allow = 0
     if len(_grp) > _allow: bad.append(f"[색] 강조 색상 무리 {len(_grp)}개({[[int(b) * 30 for b in g_] for g_ in _grp]}°) — 강조색 하나와 같은 계열 누른 톤만, 면·선은 무채색(K-043·K-237)")
     # 대장 미반영 기준을 영상 검사로(대표 11/17 22:06 "제발 규칙 적용 좀", 23:24 "진행해")
     _shot = lambda t_: _np.asarray(_Im.open(_io.BytesIO((pg.evaluate("t => window.seek(t)", t_), pg.screenshot())[1])).convert("RGB")).astype(int)
@@ -375,6 +398,17 @@ def 대본_검사(pg, 초, ch="reel"):
     if pg.evaluate("() => (window.__zsBox||[]).length + (window.__zsImg||[]).length"): bad.append("[표지] 표지 장면에 배지·상자·그림이 있어요 — 표지는 글자만 크게(K-061)")
     # K-042 장식 아이콘 금지: 페이지가 아이콘 파일을 쓰지 않아야
     if pg.evaluate(r"() => /icons\/|lucide|phosphor/i.test(document.documentElement.outerHTML)"): bad.append("[아이콘] 아이콘 파일을 써요 — 장식 아이콘 금지(K-042)")
+    # 대표 2026-11-27 UI 인터랙션 룩: 카툰·예능 효과음 금지 · 스냅 펀치·마커는 마지막 장면만
+    if pg.evaluate("() => window.ZS_LOOK !== 'legacy'"):
+        _U = UI룩(); _ban = set((_U.get("효과음") or {}).get("금지", []))
+        _bad_k = sorted({str(c.get("k")) for c in pg.evaluate("() => window.SFX || []") if str(c.get("k")) in _ban})
+        if _bad_k: bad.append(f"[UI 룩 효과음] 카툰·예능 효과음 {'·'.join(_bad_k)} — 클릭·스위치·타건·소프트 우쉬 같은 UI 효과음만(rules_master reel.ui_look)")
+        _last = float(S["장면"][-1]["초"][0]) if S.get("장면") else 0.0; _tt = 0.0
+        pg.evaluate("() => {window.__zsPunch={}}")
+        while _tt < 초:
+            pg.evaluate("t => window.seek(t)", _tt); _tt += 0.25
+        _early = sorted(float(k) for k in pg.evaluate("() => Object.keys(window.__zsPunch||{})") if float(k) < _last - 1e-3)
+        if _early: bad.append(f"[UI 룩 펀치] 스냅 펀치 {_early}초 — 마지막 장면({_last:.1f}초~)의 핵심 키워드·금액에만")
     # K-192 효과음은 움직임마다: 장면 수 + 표지 + CTA 이상
     _sfx = pg.evaluate("() => (window.SFX||[]).length")
     if _sfx < len(S["장면"]) + 2: bad.append(f"[효과음] 효과음 {_sfx}개 — 장면마다·표지·CTA에 하나 이상({len(S['장면']) + 2}개↑, K-192)")
@@ -383,6 +417,7 @@ def 대본_검사(pg, 초, ch="reel"):
         pg.evaluate("t => {window.__zsTxt=[];window.seek(t)}", 초 - 0.05)
         _rows = [r for r in pg.evaluate("() => window.__zsTxt") if not r[7] and str(r[0]).strip()]
         _cta = "".join(str(c.get(k, "")) for k in ("큰말", "이유", "단추")).replace(" ", "")
+        _cta += str((UI룩().get("엔진_개편_1128") or {}).get("끝_단추_완료글", "")).replace(" ", "") if pg.evaluate("window.ZS_LOOK!=='legacy'") else ""   # 대표 2026-11-28 '저장 버튼 클릭 시 … ✓ 저장 완료 칩' — 단추 상태 글(마스터에 등록한 것만)
         _fr = [str(r[0]) for r in _rows if str(r[0]).replace(" ", "") not in _cta]
         if _fr: bad.append(f"[CTA] 대본에 없는 글이 CTA 장면에: {', '.join(_fr[:4])} — 대본 CTA(큰말·이유·단추)만(K-236)")
         _big = sorted({round(r[2]) for r in _rows if r[5] >= B.get("cta_min_px", 84) - 0.5})
@@ -405,9 +440,13 @@ def 균형_검사(pg, 초, ch="reel", 간격=0.25):
     # K-325(대표 2026-11-26 제미나이 네온 F-17 ① "현재 '채움 관문(폭 72%)'을 '작은 셋업 컷' 1~2회에 한해 예외"): 페이지가 window.SETUP_CUT=[[a,b],…] 로 밝힌
     # 셋업 컷(작은 셋업 문장 → 다음 프레임 거대 단어)은 채움만 빼고 잰다. 3회 넘게 밝히면 앞 2회만 예외로 친다(나머지는 그대로 잰다)
     _su = (pg.evaluate("window.SETUP_CUT||[]") or [])[:2]
+    # 대표 2026-11-28 '장면 전환(0.3~0.4초) 순간에만 카메라 플라이인 허용 · 안착된 멈춤 화면은 조판 값 100% 엄수' + '첫 박자 대형 펀치(0.2초) 후 안착':
+    # 페이지가 window.__zsTransit=[[시작, 길이],…] 로 밝힌 장면 진입 움직임 구간은 간격·균형 검사에서 뺀다(구간 하나 0.45초까지만 인정, 넘으면 그대로 잰다)
+    _tr = [(float(a_), float(d_)) for a_, d_ in (pg.evaluate("window.__zsTransit||[]") or []) if float(d_) <= 0.45]
     n = int(초 / 간격)
     for i in range(n + 1):
         t = min(i * 간격, 초 - 0.01)
+        if any(a_ <= t < a_ + d_ for a_, d_ in _tr): continue
         pg.evaluate("t => {window.__zsTxt=[];window.__zsBox=[];window.__zsDot=[];window.seek(t)}", t)
         a = np.asarray(Image.open(io.BytesIO(pg.screenshot())).convert("RGB")).astype(int)
         # 11/11 대표 13:38 "뱃지나 텍스트, 그래픽 구성 요소들 간 간격이 붙지 않게": 글자 상자 둘레(글자 크기의 1/4, 최소 14px)에
@@ -513,7 +552,9 @@ def 균형_검사(pg, 초, ch="reel", 간격=0.25):
             x0_, y0_, x1_, y1_ = [int(round(v)) for v in r[1:5]]
             강[max(y0_ - 6, 0):y1_ + 6, max(x0_ - 6, 0):x1_ + 6] = False    # 글자·상자 자체는 뺀다
         for r in rows_:
-            if (len(r) > 7 and r[7]) or any(_안(r[1:5], q) for q in bx_) or _안에있나(r): continue
+            # 11/28: 페이지가 그린 상자 안의 글은 판 위의 글 — bx_ 는 모서리 하나만 같아도(같은 열 칩) 상자를 버려서, 바탕과 색 차이가 100 아래인 칩(20번 살구)이
+            # 상자 밖 글로 잡히던 오탐. 512·564줄처럼 거르지 않은 목록(화면 폭 95% 넘는 판은 뺌)으로 잰다.
+            if (len(r) > 7 and r[7]) or any(_안(r[1:5], q) for q in bx_ + [q for q in bx_모두 if q[2] - q[0] <= a.shape[1] * .95]) or _안에있나(r): continue
             x0_, y0_, x1_, y1_ = [int(round(v)) for v in r[1:5]]
             if y0_ < top or y1_ > bot: continue
             D = B["text_graphic"]
@@ -955,6 +996,7 @@ def 소리붙이기(mp4, 초, html, 분위기="fun", 이름=None, 음악파일=N
         drops = pg.evaluate("() => window.DROP || []"); drop_ok = pg.evaluate("() => window.DROP_OK === true")
         ducks = pg.evaluate("() => window.DUCK || []"); duck_ok = pg.evaluate("() => window.DUCK_OK === true"); cuts = pg.evaluate("() => window.CUTS || []")
         lead = pg.evaluate("() => (typeof window.SFX_LEAD === 'number') ? window.SFX_LEAD : null")
+        ui_look = pg.evaluate("() => window.ZS_LOOK !== 'legacy'")
         auto = pg.evaluate("() => window.SFX_AUTO === true"); end_tail = pg.evaluate("() => window.END_TAIL || null"); loop = pg.evaluate("() => window.LOOP === true")
         evs = []
         if auto:   # 알렉스 B(중) 사건→효과음: 타임라인을 1/30초로 훑어 효과 함수가 적은 사건을 모은다
@@ -967,6 +1009,13 @@ def 소리붙이기(mp4, 초, html, 분위기="fun", 이름=None, 음악파일=N
     if ducks and not duck_ok:   # K-303(대표 11/25 "기존방식으로"): 덕킹도 무음 드롭처럼 기본 끔 — ⑱ v9 에서 음악이 0.55초 동안 원곡보다 6dB 넘게 빠짐(끊김). 대표가 그 편에서 확인한 때만 window.DUCK_OK=true
         print(f"  [알림] 덕킹 {len(ducks)}곳은 적용하지 않았어요 — 기본 끔(K-303). 꼭 필요하면 대표 확인 뒤 페이지에 window.DUCK_OK=true"); ducks = []
     표 = 층표(); SR = 48000; 층db = {L: float(표["층"][L].get("db", 0)) for L in 표["층"]}
+    if ui_look:   # 대표 2026-11-27 UI 인터랙션 룩(rules_master reel.ui_look 음량): BGM -22 · 음성·커서 동작 구간 -26 자동 더킹(4dB — K-295 6dB 막음 밖, K-303 기본 끔은 이 룩에서만 해제)
+        U = (UI룩().get("음량") or {}); 기준 = float(표["층"]["음악"].get("기준_LUFS", -16))
+        층db["음악"] = float(U.get("BGM_LUFS", -22)) - 기준; 깊 = float(U.get("더킹_LUFS", -26)) - float(U.get("BGM_LUFS", -22))
+        a_, r_ = float(U.get("더킹_어택_s", .08)), float(U.get("더킹_릴리스_s", .25))
+        동작 = [c for c in cues if c.get("ui") and c.get("ui") != "move"]   # 음성 구간은 아래 목소리 사이드체인이 같은 깊이로 낮춤
+        ducks = list(ducks) + [{"t": max(0.0, float(c["t"]) - a_), "d": float(c.get("d", .3)) + a_, "db": 깊, "a": a_, "r": r_} for c in 동작]
+        cues = [dict(c, k="swoosh", v=float(c.get("v", 1)) * .5) if c.get("k") == "소프트우쉬" else c for c in cues]   # 소프트 우쉬 = 합성 swoosh 절반 크기
     if evs:
         AM = 표.get("자동_효과음", {}); 겹 = float(AM.get("겹침_초", .06)); 늘 = []
         for k, t in sorted(evs, key=lambda e: e[1]):
@@ -998,6 +1047,7 @@ def 소리붙이기(mp4, 초, html, 분위기="fun", 이름=None, 음악파일=N
     q = 큐정리(cues, cuts, lead, 표); 층들 = _효과음층(초, q, SR, 표)
     s = sum(층들[L] * 10 ** (층db[L] / 20) for L in 효과음층); EL = 표.get("효과음_리미터", {}); Lm = float(EL.get("한계", .5))
     s = 안전리미터(s, SR, 20 * np.log10(Lm), float(EL.get("attack_ms", 1)), float(EL.get("release_ms", 40)))   # K-303: 예전 방식(alimiter limit=0.5·attack 1·release 40) — tanh 는 효과음 머리를 깎아 덜 또렷했음
+    if ui_look: s = s * 10 ** (float((UI룩().get("음량") or {}).get("효과음_dB", 0)) / 20)   # 대표 2026-11-28 'BGM보다 효과음이 너무 커' — rules_master reel.ui_look.음량.효과음_dB
     mix = music + s[:, None]
     if drops:   # K-288 무음 드롭(K-295 뒤로는 대표 확인한 편만): 음악+효과음을 그 구간만 낮춘다(10ms 램프, 목소리는 뒤에 얹으므로 낮아지지 않음)
         mix *= 덕킹곡선(len(mix), SR, [{"t": x["t"], "d": x.get("d", 1.0), "db": DROP_DB, "a": .01, "r": .01} for x in drops], 표)[:, None]; info["무음드롭"] = drops
@@ -1010,7 +1060,7 @@ def 소리붙이기(mp4, 초, html, 분위기="fun", 이름=None, 음악파일=N
         빠짐 = 음악빠짐_검사(ref, mp4, 제외=제외)
         import narration as NR, tempfile as _tf   # 11/12: window.VO=[{t,text,who,slot}] — 말하는 동안 음악·효과음을 낮춘다(사이드체인)
         parts, log = NR.목소리들(vo, _tf.mkdtemp(prefix="vo_")); tmp = mp4 + ".v.mp4"
-        NR.섞기(mp4, parts, tmp, music_vol=0.55); os.replace(tmp, mp4); info["목소리"] = log
+        NR.섞기(mp4, parts, tmp, music_vol=(10 ** (깊 / 20) if ui_look else 0.55))   # UI 룩: 음성 구간도 -26(BGM -22에서 4dB); os.replace(tmp, mp4); info["목소리"] = log
         info["마스터"] = 마스터링(mp4, 표)   # ⑥ 목소리 뒤에 마스터
     else:
         info["마스터"] = 마스터링(mp4, 표); 빠짐 = 음악빠짐_검사(ref, mp4, 제외=제외)   # 마스터 리미터까지 포함해서 잰다
@@ -1037,7 +1087,10 @@ def 브랜드(이름=None):
     return {k: v for k, v in json.load(open(p, encoding="utf-8")).items() if not k.startswith("_")}
 
 
-def _fxlog(): return os.path.join(ROOT, 브랜드().get("fx_log", "ads/fx_log.json"))
+def _fxlog():
+    p = os.path.join(ROOT, 브랜드().get("fx_log", "ads/fx_log.json"))
+    if os.path.isdir(os.path.dirname(p)): return p
+    return os.path.join(ROOT, "docs", "status", "fx_log.json")   # 11/28: 정본 저장소(kcos-motion)엔 ads/ 가 없음 — 저장 위치 표 kcos:상태 에 기록(자오선 사본은 sns-images/ads 그대로)
 
 
 def 기법_검사(html, 이름, 기록=False):
@@ -1049,11 +1102,15 @@ def 기법_검사(html, 이름, 기록=False):
     fx = [x.strip().strip("'\"") for x in m.group(1).split(",") if x.strip()]
     try: log = json.load(open(_fxlog(), encoding="utf-8"))
     except Exception: log = []
-    판 = lambda n: re.sub(r"_v\d+$", "", os.path.basename(str(n)))   # 11/15: 고친 판(_v2)은 같은 편 — 자기 옛판과 비교하지 않는다
+    판 = lambda n: re.sub(r"(_b\d+)?_v\d+$|_b\d+$", "", os.path.basename(str(n)))   # 11/15: 고친 판(_v2)은 같은 편 · 11/28: 색조합 시안(_b08 등)도 같은 편 — 자기 옛판과 비교하지 않는다
     이름 = 판(이름)
     앞 = [x for x in log if 판(x.get("name")) != 이름][-3:]
+    # 대표 2026-11-28: UI 룩 페이지(ZS_LOOK 'ui')는 모든 편에 필수인 공통 기법(K-310 켄번즈·어절시차·마우스커서 · K-325 훅직격 · ui_look 끝 단추 모핑·스냅 펀치)을
+    # 겹침 셈에서 뺀다 — 빼지 않으면 두 확정 규칙(필수 기법 · 앞 3편 3개 이하 겹침)이 부딪혀 모든 편이 막힌다. 장면 기법만 센다.
+    _src = open(html, encoding="utf-8").read()
+    _base = {"훅직격", "마우스커서", "켄번즈", "어절시차", "버튼상태전환", "컴포넌트모핑", "스냅펀치"} if "ZS_LOOK='ui'" in _src else set()
     for x in 앞:
-        겹 = sorted(set(fx) & set(x.get("fx", [])))
+        겹 = sorted((set(fx) & set(x.get("fx", []))) - _base)
         if len(겹) > 3 and os.environ.get("ZS_FX_OK") != "1":
             raise SystemExit(f"[막음] 기법이 '{x['name']}' 와 {len(겹)}개 겹쳐요({'·'.join(겹)}). 3개까지만. motion_fx.js LIST 에서 다른 기법을 고르세요.")
     # 11/17 17:19 대표 '모조리 다 이렇게 같은 식으로 만들면 어떡해'(K-225): 같은 기법 이름만 바꾼 복제를 막는다. window.COMP='구도 이름' 을 적고,
@@ -1127,6 +1184,28 @@ def 광고모션_검사(pg, 초, ch, 간격=0.1):
     return 문제
 
 
+def UI프리셋_검사(pg, 초):
+    """대표 2026-11-28 'UI 조작 룩 프리셋 풀'(motion/motion_uikit.js): 프리셋 움직임은 단독으로 시작하지 않는다 — 커서 동작과 1:1.
+    페이지가 남긴 대조표 window.__zsUIK(프리셋·시각·동작·누를 요소 상자)와 커서 길 window.__zsCUR 을 맞춰 본다.
+    ① 프리셋 동작마다 같은 시각(1프레임 안)에 같은 동작의 커서 점이 있는지 ② 그 점이 누를 요소 상자 안인지(클릭·탭은 가운데 ±25% 안)
+    ③ 무늬 컷(window.__zsPatternFlash)은 하나에 0.2초 이하인지. 대조표가 없는 페이지(옛 룩)는 재지 않는다."""
+    U = pg.evaluate("window.__zsUIK||null")
+    if U is None: return []
+    C = pg.evaluate("window.__zsCUR||[]"); bad = []
+    for e in U:
+        hit = [c for c in C if c.get("act") == e["act"] and abs(c["t"] - e["t"]) <= 1 / 60 + 1e-6]
+        if not hit:
+            bad.append(f"[UI 프리셋] {e['t']:.2f}초 '{e['프리셋']}' 움직임에 커서 {e['act']} 이 없어요 — 단독 발동 금지(커서 동작과 1:1)"); continue
+        x0, y0, w, h = e["rect"]; cx, cy = hit[0]["x"], hit[0]["y"]
+        if not (x0 - 1 <= cx <= x0 + w + 1 and y0 - 1 <= cy <= y0 + h + 1):
+            bad.append(f"[UI 프리셋] {e['t']:.2f}초 '{e['프리셋']}' 커서가 누를 요소 밖({cx:.0f},{cy:.0f}) — 요소 상자 {[round(v) for v in e['rect']]}")
+        elif e["act"] in ("click", "tab") and (abs(cx - (x0 + w / 2)) > .25 * w or abs(cy - (y0 + h / 2)) > .25 * h):
+            bad.append(f"[UI 프리셋] {e['t']:.2f}초 '{e['프리셋']}' 커서가 요소 가운데가 아닌 곳을 눌러요({cx:.0f},{cy:.0f}) — 가운데 ±25% 안")
+    for a, d in pg.evaluate("window.__zsPatternFlash||[]"):
+        if d > 0.2 + 1e-6: bad.append(f"[UI 프리셋] {a:.2f}초 무늬 컷 {d:.2f}초 — 무늬는 반전·경고 1컷 0.2초 이하만(일반 장면은 단색)")
+    return bad
+
+
 def 자오선_판_검사(pg, 초, 간격=0.5):
     """11/24 대표 '자오선 릴스 디자인·폰트 긴급 수정'(K-291): 브랜드 reel_rules 가 있는 브랜드만 잰다(지금은 자오선).
     ① 글꼴: 캔버스에 쓴 글의 글꼴이 reel_rules.글꼴만(PL) 인지, 그 굵기가 실제로 읽혔는지(document.fonts.check) · motion_fx 가 못 읽은 글꼴(__zsFontFail)
@@ -1138,6 +1217,14 @@ def 자오선_판_검사(pg, 초, 간격=0.5):
     if not R: return []
     hx = lambda c: np.array([int(c.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)])
     okbg = {k: hx(v) for k, v in R.get("배경만", {}).items()}; fams = set(R.get("글꼴만", []))
+    # 대표 2026-11-28 '포스터 세트 안에서 편마다 돌리기': 페이지가 고른 팔레트(window.ZS_PALETTE)가 브랜드 허용 번호면 그 배경색도 허용, 아니면 막음
+    _pal = pg.evaluate("window.ZS_PALETTE||null"); _allow = (R.get("포스터_팔레트") or {}).get("허용") or []
+    if _pal and _pal.get("세트") == "branding": _allow = (R.get("브랜딩_팔레트") or {}).get("후보") or [] if (R.get("브랜딩_팔레트") or {}).get("켬") else []   # 대표 11/28 브랜딩 세트(1~18)
+    if _pal:
+        if _pal.get("번호") not in _allow: return [f"[자오선 판 · 팔레트] {_pal.get('번호')}번은 허용 번호({_allow})가 아니에요 — 제외·보류 팔레트는 쓰지 않아요"]
+        okbg["팔레트 %s 배경" % _pal["번호"]] = hx(_pal["역할색"]["배경"][0])
+        for _k, _th in enumerate(_pal["역할색"].get("판") or []):   # 대표 11/28 반전 판(그 조합 세 색 중 채도 색 전면 바탕)도 그 조합 색이면 허용
+            if _th.get("배경") and _th["배경"][0].upper() in [c.upper() for c in _pal.get("색", [])]: okbg["팔레트 %s 판%d" % (_pal["번호"], _k)] = hx(_th["배경"][0])
     bad = {}; fail = pg.evaluate("window.__zsFontFail||[]")
     if fail: bad.setdefault("글꼴 못 읽음", []).append((0, f"motion_fx 가 글꼴 파일을 못 읽었어요(기본 글꼴로 바뀜): {fail[:3]} — motion_fx.js 옆 fonts/ 폴더 경로를 확인"))
     n = int(초 / 간격)
@@ -1149,6 +1236,7 @@ def 자오선_판_검사(pg, 초, 간격=0.5):
             if fams and fam not in fams: bad.setdefault("글꼴 " + fam, []).append((t, f"'{f}' — 자오선 릴스는 {'/'.join(sorted(fams))}(페이퍼로지)만"))
             elif not pg.evaluate("f => document.fonts.check(f)", f): bad.setdefault("글꼴 안 읽힘 " + f, []).append((t, f"'{f}' 굵기 파일이 안 읽혀 기본 글꼴로 그려짐"))
         if not okbg: continue
+        if any(x <= t < x + d for x, d in pg.evaluate("window.__zsPatternFlash||[]")): continue   # 대표 2026-11-28: 반전·경고 1컷 무늬(0.2초 이하)는 단색 예외
         a = np.asarray(Image.open(io.BytesIO(pg.screenshot())).convert("RGB")).astype(int); H = a.shape[0]
         top_ = np.median(np.concatenate([a[H // 8:H * 3 // 8, :24].reshape(-1, 3), a[H // 8:H * 3 // 8, -24:].reshape(-1, 3)]), 0)
         bot_ = np.median(np.concatenate([a[H * 5 // 8:H * 7 // 8, :24].reshape(-1, 3), a[H * 5 // 8:H * 7 // 8, -24:].reshape(-1, 3)]), 0)
@@ -1191,13 +1279,15 @@ def 엔진효과_검사(pg, 초, html):
         if 이름 in skip: 표.append((이름, f"뺌 — {skip[이름]}")); print(f"  [확인] K-310 {이름} 뺌: {skip[이름]}"); return
         if 확인: 표.append((이름, "없음(확인)")); print(f"  [확인] K-310 {이름} 없음"); return
         표.append((이름, "없음")); bad.append(f"[미지원(BLOCKED)] K-310 {이름} — 대본 릴스 기본 효과를 그리지 않았어요(specs/reel_core_fx.json · F.reelBase). 빼야 하면 window.CORE_FX_SKIP 에 이유")
-    for x in R["화면"]:
+    _ui = pg.evaluate("() => window.ZS_LOOK !== 'legacy'") and R.get("UI룩")   # 대표 2026-11-27 UI 인터랙션 룩: 필수 효과 목록을 바꿈
+    for x in (R["UI룩"]["화면"] if _ui else R["화면"]):
         판(x["이름"], any(m in used for m in x["마크"]) if x.get("하나면") else all(m in used for m in x["마크"]))
-    for x in R["소리"]:
+    for x in (R["UI룩"]["소리"] if _ui else R["소리"]):
         v = x["값"]
         ok = bool(cuts) if v == "CUTS" else any(k in v.split(":", 1)[1].split("|") for k in sfx)
         판(x["이름"], ok, x.get("등급") == "확인")
-    판(R["박자"]["이름"], bool(BEAT)); 판(R["빠른블러"]["이름"], fast > 0)
+    판(R["박자"]["이름"], bool(BEAT))
+    if not _ui: 판(R["빠른블러"]["이름"], fast > 0)   # UI 룩은 빠른 휙 전환이 없어 모션 블러 필수 아님
     # 알렉스 A(상) '강조색 한 화면 한 곳'(확인 등급, 막지 않음): 0.5초마다 캔버스를 1/8로 줄여 브랜드 강조색 덩어리를 센다
     many = pg.evaluate("""async (D) => { const out=[]; const c=document.querySelector('canvas'); if(!c||!window.FXK) return out;
       const A=(window.FXK.BRAND.accent||'#F4CE62').replace('#',''), ar=parseInt(A.slice(0,2),16), ag=parseInt(A.slice(2,4),16), ab=parseInt(A.slice(4,6),16);
@@ -1229,12 +1319,12 @@ def 안전영역_막기(html, 초, ch="reel", 표지채널=None):
         pg.goto("file://" + os.path.abspath(html)); pg.wait_for_function("typeof window.seek === 'function'", timeout=15000)
         pg.evaluate("async () => { await (window.__zsFonts||Promise.resolve()); await document.fonts.ready }")
         src = open(html, encoding="utf-8").read(); frame = ".frame(" in src
-        문제, 칸 = 안전영역_검사(pg, 초, ch); 문제 += 균형_검사(pg, 초, ch); 문제 += 표지_검사(pg, 표지채널 or ch); 문제 += CTA_검사(pg, 초, ch); 문제 += 대본_검사(pg, 초, ch); 문제 += 엔진효과_검사(pg, 초, html); 문제 += 광고모션_검사(pg, 초, ch); 문제 += 자오선_판_검사(pg, 초); b.close()
+        문제, 칸 = 안전영역_검사(pg, 초, ch); 문제 += 균형_검사(pg, 초, ch); 문제 += 표지_검사(pg, 표지채널 or ch); 문제 += CTA_검사(pg, 초, ch); 문제 += 대본_검사(pg, 초, ch); 문제 += 엔진효과_검사(pg, 초, html); 문제 += 광고모션_검사(pg, 초, ch); 문제 += 자오선_판_검사(pg, 초); 문제 += UI프리셋_검사(pg, 초); b.close()
     canvas = "<canvas" in src
     # 11/12 16:45 대표 "정월이 나오는거 너무 어색하고 별로" → 릴스·광고 영상에 실사 정월 누끼(characters/cut/)를 넣지 않는다(K-197)
     _src = open(html, encoding="utf-8").read() if os.path.exists(html) else ""
     if "characters/cut/" in _src and "__zsJWOK" not in _src: 문제.insert(0, "영상에 실사 정월 누끼(characters/cut/) — 넣지 않아요(K-197). 글자·모션으로, 사람이 필요하면 그림 캐릭터로")
-    if canvas and not frame: 문제.insert(0, "고정 요소 없음 — draw 끝에 F.frame(g) 를 부르세요(위 가운데 한 줄·AI 고지·주소, 글자는 brands/<id>.json)")
+    if canvas and not frame and "UIK.page(" not in _src: 문제.insert(0, "고정 요소 없음 — draw 끝에 F.frame(g) 를 부르세요(위 가운데 한 줄·AI 고지·주소, 글자는 brands/<id>.json)")
     if 문제 and os.environ.get("ZS_SAFE_OK") != "1":
         raise SystemExit(f"[막음] 안전 영역·균형({ch}) — 글 칸 x {칸[0]}~{칸[2]}, y {칸[1]}~{칸[3]}:\n  " + "\n  ".join(문제[:200])
                          + "\n  (규격: pipeline/channel_specs.py. 가운데는 F.cx, 칸은 F.area())")
@@ -1329,6 +1419,21 @@ def main():
     for c in chs:
         if c not in CS.CH: raise SystemExit(f"[막음] 모르는 채널 {c} — channel_specs.VIDEO: {CS.VIDEO}")
     if any(x == "--가이드" for x in sys.argv): os.environ["ZS_GUIDE"] = "1"
+    _bm = (브랜드().get("bgm_meta") or {}).get("파일") or []
+    _meta_ch = {"reel", "instagram", "facebook", "feed", "insta_carousel", "meta_ad_feed", "meta_ad_story"}
+    if _bm and set(chs) <= _meta_ch and a and len(a) >= 2:
+        # 대표 2026-11-28 "기괴한 앰비언트 노이즈 삭제하고, 원래 자오선 고유 BGM 파일 경로로 즉시 원복": 인스타·페이스북 채널은 브랜드 bgm_meta(대표 11/24 배정)만.
+        # --음악 을 안 주면 그중 하나를 페이지 이름으로 고정해 고르고, 목록 밖 곡을 주면 막는다.
+        _root = os.path.dirname(HERE) if os.path.isdir(os.path.join(os.path.dirname(HERE), "assets")) else os.path.join(os.path.dirname(os.path.dirname(HERE)), "kcos-motion")
+        _abs = [os.path.normcase(os.path.abspath(os.path.join(_root, f))) for f in _bm]
+        if not opt("음악"):
+            import hashlib as _hl, re as _re0
+            _mz = _re0.search(r"window\.ZS_BGM=(\{[^;]*?\});", open(a[0], encoding="utf-8").read())
+            _pz = (json.loads(_mz.group(1)) or {}).get("file") if _mz and _mz.group(1) != "null" else None   # 페이지가 고른 곡(박자를 그 곡에 맞춰 짬, tools/ui_reel.py pick_bgm)
+            _pick = _pz if _pz in _bm else _bm[int(_hl.sha256(os.path.basename(a[1]).encode("utf-8")).hexdigest(), 16) % len(_bm)]
+            sys.argv.append("--음악=" + os.path.join(_root, _pick)); print(f"  BGM: 브랜드 bgm_meta(대표 11/24 배정) {os.path.basename(_pick)}")
+        elif os.path.normcase(os.path.abspath(opt("음악"))) not in _abs:
+            raise SystemExit(f"[막음] BGM '{os.path.basename(opt('음악'))}' 은 브랜드 bgm_meta(대표 11/24 배정) 목록 밖이에요 — {[os.path.basename(f) for f in _bm]} 중에서만(대표 11/28 '원래 자오선 고유 BGM 으로 원복')")
     if opt("음악"):   # K-294: 음악의 실제 BPM·첫 박을 재서 페이지에 넣는다(F.BEAT). 소리붙이기 음악과 같은 파일을 쓸 때만 의미가 있다
         global BEAT
         음원권리_검사(opt("음악"), chs)   # K-296: 메타 사운드 컬렉션 곡은 인스타·페이스북 채널만
