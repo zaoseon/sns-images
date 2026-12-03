@@ -9,6 +9,8 @@
 
 > **① 자동 실행 11/26 11:45 — 시안 C v4·B·G 클립판 렌더 막힘:** C v4 는 `기법_검사`(sian_g9 와 4개 겹침, v4 가 '방사형'을 목록에 새로 적음), B·G 는 K-310 릴스 기본 효과 게이트(예외 목록 `kcos-motion:specs/reel_core_fx.json` 에 b9·g9 빠짐)로 막혀 영상 없음. B·G `ad_v4.html`(v3 + coverT 0.8)만 올림(b29d712). 관문 우회 안 함. 판단은 CT(zaoseon-site ops/to-dev.md 맨 위 [열림 11/26], to-content [막힘 11/26] 권장안). 채널 여럿 렌더(`--채널=reel,naver_clip`)는 이름에 _채널이 붙어 기법_검사가 자기 옛판과 비교해 막히니 채널마다 따로 `--출력=` 으로 돌린다.
 
+> **① 자동 실행 12/03 11:45 — n118:** 네이버 새 글 n118(←n34 반추사고 멈추는 법, `naver/build_naver_118.py`, ec9b924, 판 p_black_s, 연결글 n45) — 검색량만 대기(씨앗 12/03 11:51 요청). 근거는 브랫먼 2015 PNAS(UL 저장소 PDF 열림, PMC는 캡차로 막힘)·맥캐릭 2025(White Rose PDF). 잠 효과는 원문에서 차이 없음이라 본문에 안 씀. n117 kw_vol 은 12/02 19:45 에 이미 채움(217d93b). 다음: n118 kw_vol → --check, n35.
+
 > **① 자동 실행 12/02 11:45 — n116 통과·n117:** n116 kw_vol 채움(권태기 7,340·권태기극복 870) → queue --check 통과(4443654). 네이버 새 글 n117(←n33 약속 취소가 반가운 이유, `naver/build_naver_117.py`, 9d5e7a3, 판 y_black_s, 연결글 n42) — 검색량만 대기(씨앗 12/02 11:5x 요청). 원문 확인은 WebSearch·WebFetch 로(헬싱키대 저장소·core.ac.uk PDF 열림). kcos_gate 블로그 검사는 원고 머리에 `제목:`·의도 카드 6칸·`차별점:` 줄을 붙인 md 로 잰다. 다음: n117 kw_vol → --check, n34.
 
 > **① 자동 실행 12/01 11:45 — n113 통과·n116:** n113 kw_vol 채움(설득력 180·말잘하는법 910) → queue --check 통과(863b2ef). 네이버 새 글 n116(←n30 권태기 오는 이유, `naver/build_naver_116.py`, 2a418db5, 판 k_neon_s, 연결글 n91) — 검색량만 대기(씨앗 12/01 11:5x 요청). n114·n115 는 통합 방(㉞ v3)이 씀. 주의: 엔진 돌리기 전에 zaoseon-site `sh tools/setup_engine.sh`(ephem·pyswisseph) · PubMed·Crossref 는 이 컨테이너 프록시가 막아 원문 숫자 확인을 못 하면 그 숫자는 안 쓴다(에런 2000은 제목 결과만). 다음: n116 kw_vol → --check, n33.
