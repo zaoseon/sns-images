@@ -3228,5 +3228,22 @@
    "old": "naver_z117_t2.jpg",
    "new": "naver_z117_t2f.jpg"
   }
+ ],
+ "n118": [
+  {
+   "pos": 1,
+   "old": "naver_z118_t1.jpg",
+   "new": "naver_z118_t1f.jpg"
+  },
+  {
+   "pos": 2,
+   "old": "naver_z118_k1.jpg",
+   "new": "naver_z118_k1f.jpg"
+  },
+  {
+   "pos": 3,
+   "old": "naver_z118_t2.jpg",
+   "new": "naver_z118_t2f.jpg"
+  }
  ]
 }
