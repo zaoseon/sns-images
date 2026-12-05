@@ -4534,8 +4534,47 @@
   "clips": null,
   "category": "마음 읽기",
   "done": false,
-  "kw_vol": {"월요병": 1160, "출근하기싫을때": 180, "월요병극복": 45, "일요일밤": 35, "월요일출근": 35},
+  "kw_vol": {
+   "월요병": 1160,
+   "출근하기싫을때": 180,
+   "월요병극복": 45,
+   "일요일밤": 35,
+   "월요일출근": 35
+  },
   "k131": "n119 12/04(K-151 새 글, n35 다시 쓰기)",
   "source": "build_naver_119.py (n35 → n119 새 글)"
+ },
+ "n120": {
+  "dt": "2027-02-21T08:00:00",
+  "dt_tbd": "CT가 정함(재발행 일정 'n25 다시 쓰기' 자리, 진행표 11/18). 이 날짜는 자리값",
+  "title": "호기심 많은 사람 특징, 강의 결제만 3개째면 몇 개 해당돼요?",
+  "tags": [
+   "호기심",
+   "호기심많은사람",
+   "배우는게취미",
+   "자기계발",
+   "새로운것배우기",
+   "정인",
+   "편인",
+   "인성",
+   "십성",
+   "자오선"
+  ],
+  "body": "<p><b>퇴근길에 또 새 강의를 결제했어요. 지난달 산 두 개는 아직 1강인데, 벌써 3개째예요.</b></p><p>호기심 많은 사람은 새로 알게 되는 순간 그 자체가 쉬는 시간인 사람이에요. 그래서 시작한 게 쌓이는 건 게을러서가 아니라, 배우는 맛을 남보다 빨리 느껴서예요.</p><p>궁금할 때 머릿속에서 무슨 일이 생기는지 본 실험과, 호기심을 다섯 갈래로 나눈 연구를 같이 봐요.</p><p>&nbsp;</p><p><b>1. 호기심 많은 사람은 왜 배우면서 쉴까요?</b></p><p><b>궁금한 게 풀리는 순간이 그 사람한테는 상이라서예요. 남들이 드라마 한 편으로 쉬듯, 이 사람은 새 강의 목차를 넘기면서 쉬어요.</b></p><p><a href=\"https://www.researchgate.net/publication/321471978_The_Five-Dimensional_Curiosity_Scale_Capturing_the_bandwidth_of_curiosity_and_identifying_four_unique_subgroups_of_curious_people\">캐시던 연구진(2018)</a>은 호기심을 다섯 갈래로 나눴어요. 그중 새로 알게 되는 것 자체가 즐거운 갈래가 배우는 게 취미인 사람과 가장 닮았어요.</p><p>&nbsp;</p><p><img src=\"https://raw.githubusercontent.com/zaoseon/sns-images/main/naver/img/naver_z120_t1f.jpg\" alt=\"호기심 두 갈래 비교 표. 새로 알면 즐거운 쪽은 새 걸 알게 될 때 움직이고, 모르면 답답한 쪽은 모르는 게 걸릴 때 풀릴 때까지 매달려요\"></p><p>&nbsp;</p><p>다른 한 갈래는 모르는 게 하나 걸리면 풀릴 때까지 답답해서 못 놓는 쪽이에요. 앞쪽은 이것저것 새로 열고, 뒤쪽은 하나를 끝까지 파요.</p><p>&nbsp;</p><p><b>2. 궁금할 때 배우면 정말 더 오래 남아요?</b></p><p><b>네, 궁금한 상태에서는 답뿐 아니라 그 옆에 있던 것까지 더 잘 남았어요.</b></p><p><a href=\"https://pmc.ncbi.nlm.nih.gov/articles/PMC4252494/\">그루버 연구진(2014)</a>은 사람들에게 퀴즈 문제를 보여 주고 답이 나오기까지 14초를 기다리게 했어요. 기다리는 중간엔 퀴즈와 상관없는 낯선 얼굴 사진을 하나씩 끼워 넣었고요.</p><p>많이 궁금했던 문제는 답을 더 잘 기억했고, 그때 스친 얼굴까지 조금 더 잘 알아봤어요. 하루 뒤에 다시 물었을 때도 궁금했던 문제의 답이 더 많이 남아 있었어요.</p><p>그러니 새 강의를 결제하는 그 들뜬 순간에 첫 강을 듣는 게 남는 쪽이에요.</p><p>&nbsp;</p><p><b>3. 내 호기심은 몇 개 해당돼요?</b></p><p><b>아래 세 가지 중 몇 개인지 세어 보세요. 2개 이상이면 결제한 날 바로 30분을 쓸 때예요.</b></p><p>① 결제해 둔 강의 중 1강에서 멈춘 게 두 개가 넘어요.</p><p>② 책을 사면 서문까지 읽고 다음 책을 찾아봐요.</p><p>③ 뭘 배울지 고르는 시간이 배우는 시간보다 길어요.</p><p>&nbsp;</p><p><img src=\"https://raw.githubusercontent.com/zaoseon/sns-images/main/naver/img/naver_z120_k1f.jpg\" alt=\"호기심 몇 개 해당되는지 세는 세 칸. 1강에서 멈춘 강의, 서문까지만 읽은 책, 고르는 시간이 더 긴 경우. 2개 이상이면 결제한 날 30분을 써요\"></p><p>&nbsp;</p><p>의지가 약해서가 아니에요. 고르면서 궁금한 마음을 먼저 다 써 버려서, 막상 배우는 날엔 들뜬 마음이 식어 있는 거예요.</p><p>&nbsp;</p><p><b>4. 사주로 보면 누가 새 강의를 더 자주 결제할까요?</b></p><p><b>사주에서 배우고 받아들이는 글자를 인성이라고 해요. 이게 정인과 편인 둘로 나뉘는데, 둘 다 십성 가운데 하나예요.</b></p><p>정인이 겉에 있으면 하나를 정해 처음부터 차근차근 익혀요. 자격증처럼 끝이 보이는 공부에서 힘이 나요.</p><p>편인이 겉에 있으면 남들이 잘 안 하는 분야에 먼저 눈이 가요. 옛 풀이에선 한 우물보다 여러 갈래를 파는 글자라, 시작한 공부가 쌓이기 쉽다고 봐요.</p><p>&nbsp;</p><p><img src=\"https://raw.githubusercontent.com/zaoseon/sns-images/main/naver/img/naver_z120_t2f.jpg\" alt=\"같은 날 두 시간 차이로 태어난 두 사주 비교 표. 1995년 4월 16일 아침 8시생은 시 자리가 정인, 아침 10시생은 편인이에요\"></p><p>&nbsp;</p><p>🔎 1995년 4월 16일 아침 8시생은 乙亥·庚辰·丁丑·甲辰이에요. 정(丁) 일간 기준으로 시 자리에 정인 甲이 보여요.</p><p>같은 날 아침 10시생은 乙亥·庚辰·丁丑·乙巳로, 시 자리가 편인 乙로 바뀌어요. 정인이면 지금 듣는 과정 하나를 끝까지 잡고, 편인이면 세 개 중 하나만 남기고 나머지는 보관함으로 놓아 두세요.</p><p>태어난 시까지 넣으면 <a href=\"https://astro.kasi.re.kr/life/pageView/5\">음력·절기</a>를 맞춘 여덟 글자에 여섯 운명학을 겹쳐 같이 읽어요.</p><p>&nbsp;</p><table style=\"width:100%;max-width:440px;margin:0 auto;border-collapse:collapse\"><tbody><tr><td style=\"padding:12px 10px;text-align:center;border:1px solid #d0d0d0\"><b>내 여덟 글자에 정인·편인이 어디 있는지 궁금하다면</b></td></tr><tr><td style=\"padding:12px 10px;text-align:center;border:1px solid #d0d0d0\"><span style=\"color:#9a9a9a\">[ 1995 . 04 . 16 ]</span></td></tr><tr><td style=\"padding:12px 10px;text-align:center;border:1px solid #d0d0d0\"><b><a href=\"https://zaoseon.com/?utm_source=naver&amp;utm_medium=mid#free\">내 태어난 날 글자 보기 →</a></b></td></tr></tbody></table><p>&nbsp;</p><p><b>5. 결제만 쌓이지 않게 하려면 어떻게 해요?</b></p><p><b>새로 배울 걸 결제한 날, 30분 안에 첫 강을 틀어 두세요. 궁금한 마음이 제일 큰 날이 바로 그날이에요.</b></p><p>그루버 연구진 실험에서도 궁금한 마음이 올라와 있을 때 들어온 게 더 오래 남았어요. 그 마음은 내일까지 기다려 주지 않으니, 결제 버튼과 1강 재생 버튼을 한자리에 두는 거예요.</p><p>&nbsp;</p><table style=\"width:100%;border-collapse:collapse\"><tbody><tr><td style=\"padding:10px;border:1px solid #d0d0d0;text-align:center\"><b>상황</b></td><td style=\"padding:10px;border:1px solid #d0d0d0;text-align:center\"><b>하던 대로</b></td><td style=\"padding:10px;border:1px solid #d0d0d0;text-align:center\"><b>이렇게 바꿔서</b></td></tr><tr><td style=\"padding:10px;border:1px solid #d0d0d0\">새 강의가 눈에 띌 때</td><td style=\"padding:10px;border:1px solid #d0d0d0\">바로 결제하고 닫기</td><td style=\"padding:10px;border:1px solid #d0d0d0\">결제한 날 1강까지 듣기</td></tr><tr><td style=\"padding:10px;border:1px solid #d0d0d0\">결제한 강의가 세 개일 때</td><td style=\"padding:10px;border:1px solid #d0d0d0\">넷째 강의 찾아보기</td><td style=\"padding:10px;border:1px solid #d0d0d0\">하나만 남기고 나머지는 보관함으로</td></tr><tr><td style=\"padding:10px;border:1px solid #d0d0d0\">새 책을 샀을 때</td><td style=\"padding:10px;border:1px solid #d0d0d0\">서문 읽고 다음 책 찾기</td><td style=\"padding:10px;border:1px solid #d0d0d0\">제일 궁금한 장 하나부터 펴기</td></tr><tr><td style=\"padding:10px;border:1px solid #d0d0d0\">배운 걸 남길 때</td><td style=\"padding:10px;border:1px solid #d0d0d0\">새 필기 노트 사기</td><td style=\"padding:10px;border:1px solid #d0d0d0\">오늘 안 것 한 줄을 메모장에</td></tr></tbody></table><p>&nbsp;</p><p>호기심 많은 사람에게 필요한 건 배울 걸 줄이는 게 아니라, 궁금한 날을 놓치지 않는 거예요.</p><p>&nbsp;</p><p><b>6. 자주 묻는 질문</b></p><p><b>Q. 이것저것 배우다 마는 게 문제인가요?</b></p><p>A. 아니에요. 넓게 알아 둔 게 나중에 서로 이어지기도 해요. 다만 지금 듣는 것 중 하나는 끝까지 가 보세요.</p><p>&nbsp;</p><p><b>Q. 요즘은 궁금한 게 하나도 없어요.</b></p><p>A. 질문 하나로 시작해 보세요. 실험도 문제부터 보여 주고 답을 기다리게 했어요. 오늘 본 뉴스에서 '이건 왜?' 하나만 적어 두세요.</p><p>&nbsp;</p><p>여러분은 위 세 가지 중 몇 개 해당됐나요?</p><p>댓글에 숫자 하나만 남겨 주세요.</p><p>&nbsp;</p><p><b>👇 정인·편인 말고 내 여덟 글자에 어떤 십성이 있는지 궁금하다면, 십성 뜻 한눈에, 10가지 이름과 내 일간으로 찾는 표</b></p><p><a href=\"https://zaoseon.com/?utm_source=naver&utm_medium=cta#free\"><img src=\"https://raw.githubusercontent.com/zaoseon/sns-images/main/naver/img/naver_cta5_1%EC%B4%88%EB%AC%B4%EB%A3%8C%ED%92%80%EC%9D%B4.jpg\" alt=\"자오선 무료 1초 풀이 안내 배너\"></a></p>",
+  "cover": "wide/naver_z120_a1.jpg",
+  "related": {
+   "id": "n58",
+   "title": "십성 뜻 한눈에, 10가지 이름과 내 일간으로 찾는 표",
+   "phrase": "정인·편인 말고 내 여덟 글자에 어떤 십성이 있는지 궁금하다면, 십성 뜻 한눈에, 10가지 이름과 내 일간으로 찾는 표",
+   "url": "https://blog.naver.com/zaoseon/224468727235"
+  },
+  "thumbs": null,
+  "cid": null,
+  "clips": null,
+  "category": "마음 읽기",
+  "done": false,
+  "kw_vol": {},
+  "k131": "n120 12/05(K-151 새 글, n25 다시 쓰기)",
+  "source": "build_naver_120.py (n25 → n120 새 글)"
  }
 }
