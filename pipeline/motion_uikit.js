@@ -250,10 +250,12 @@ UIK.layoutPage=(L,D,{canvas='cv'}={})=>{const g=document.getElementById(canvas).
  // 기법 고르기: 151개 목록 중 레퍼런스 룩(무탄성 감속·커서와 1:1·조판 좌표 유지)에 맞는 것만, 편 id 씨앗으로 장면마다 다르게(이웃 장면과 겹치지 않게)
  let sd=0;String(D.id||'x').split('').forEach(c=>sd=(sd*31+c.charCodeAt(0))>>>0);const rnd=()=>(sd=(sd*1664525+1013904223)>>>0)/4294967296;
  const pick=(pool,prev)=>{const c=pool.filter(x=>x!==prev);return c[Math.floor(rnd()*c.length)]};
- const REV=['어절시차','마스크상승','타자기','카드뒤집기','핵심어강조자막'],TRN=['아이리스','대각선와이프','점매치컷','풀백리빌'],DIG=['슬롯롤링','문자스크램블'];
+ const REV=['어절시차','마스크상승','타자기','카드뒤집기','핵심어강조자막','글자셔터','글자스태거','마스크올라오기'],   /* 대표 2026-12-05 'UI 룩 엔진 기법 종류를 늘려서': 등장 기법 3개 추가(무탄성 감속·조판 좌표 그대로) */
+ TRN=['아이리스','대각선와이프','점매치컷','풀백리빌'],DIG=['슬롯롤링','문자스크램블'];
  // 목록 문서 규칙 '편마다 2~3 묶음 · 앞 3편과 3개 넘게 겹치면 막음': 편 단위로 묶음을 좁혀 고르고, 앞 3편이 쓴 기법(ZS_FX_AVOID, tools/ui_reel.py 가 기법 대장에서 넣음)은 뒤로 미룸
  const AV=new Set(window.ZS_FX_AVOID||[]),shuf=a=>a.map(x=>[rnd(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]),pickN=(pool,n)=>[...shuf(pool.filter(x=>!AV.has(x))),...shuf(pool.filter(x=>AV.has(x)))].slice(0,n);
- const epTRN=pickN(TRN,2),epREV=pickN(REV,2),epDIG=pickN(DIG,1)[0],epPAIR=pickN(['곡선화살표','궤적선'],1)[0],epTRI=pickN(['삼각형그리기','별자리선긋기'],1)[0];
+ const GRIDALT=AV.has('카드뒤집기')&&!AV.has('물결링');   /* 대표 12/05: 앞 3편이 카드뒤집기를 썼으면 격자 칩은 뒤집지 않고 누른 자리에서 동심원이 퍼짐 */
+ const epTRN=pickN(TRN,2),epREV=(()=>{const f=shuf(REV.filter(x=>!AV.has(x)));while(f.length<2)f.push('어절시차');return f.slice(0,2)})(),epDIG=pickN(DIG,1)[0],epPAIR=pickN(['곡선화살표','궤적선'],1)[0],epTRI=pickN(['삼각형그리기','별자리선긋기'],1)[0];
  const SC=L.scenes,DUR=L.cta.t[1],acts=[],used=new Set(['훅직격','마우스커서','켄번즈','버튼상태전환','컴포넌트모핑','스냅펀치','카메라줌']);
  /* 박자(대표 11/28 '배정된 BGM의 비트에 맞춰'): tools/ui_reel.py 가 고른 곡의 BPM·첫 박(beat_grid) */
  const BGM=window.ZS_BGM||L.bgm||{bpm:120,offset:0},BT=60/(BGM.bpm||120),BO=BGM.offset||0,nb=t=>BO+Math.ceil((t-BO)/BT-1e-6)*BT;
@@ -268,10 +270,10 @@ UIK.layoutPage=(L,D,{canvas='cv'}={})=>{const g=document.getElementById(canvas).
   s.tc=s.target?Math.min(Math.max(s.pe+.12,t0+.35),t0+.6*(t1-t0)):null;s.CWs=cardWords(s.card);
   const tok=String((D['장면'][i]['화면글']||[''])[0]).split(/\s/)[0],key=tok.replace(/띠$/,'');
   s.kw=tok?(s.CWs.find(o=>o.t.includes(tok))||s.CWs.find(o=>key&&o.t.includes(key))):null;   // 핵심어 = 화면글 첫 낱말이 든 어절(없으면 '띠'를 뺀 낱말)
-  s.rev=epREV[i%2]==='핵심어강조자막'&&!s.kw?(pickN(REV.filter(k=>k!=='핵심어강조자막'&&!epREV.includes(k)),1)[0]||'어절시차'):epREV[i%2];used.add(s.rev);   // 핵심어가 없는 장면은 묶음 밖 다른 등장 기법
+  s.rev=epREV[i%2]==='핵심어강조자막'&&!s.kw?(pickN(REV.filter(k=>k!=='핵심어강조자막'&&!epREV.includes(k)&&!AV.has(k)),1)[0]||'어절시차'):epREV[i%2];used.add(s.rev);   // 핵심어가 없는 장면은 묶음 밖 다른 등장 기법
   s.trn='연속변형';s.from=lastClick.slice();s.fromRect=i?(SC[i-1].target?SC[i-1].target.rect:null):[CW[0],L.cover.hook.y,cw,L.cover.hook.h];   /* 연속 변형: 앞 장면에서 누른 요소가 이 장면 카드로 늘어남 */
   s.dig=s.TW.some(o=>o.role==='부'&&/\d/.test(o.t))?epDIG:null;if(s.dig)used.add(s.dig);
-  s.D=s.diagram||null;if(s.D){s.D.chips.forEach((c,k)=>c.t0=t0+k*.03);if(s.D.chips.length)used.add('칩줄세우기');used.add({격자:'스포트라이트',스포트:'스포트라이트',짝:epPAIR,삼각:epTRI,잇기:'노드불켜기'}[s.D.kind]);if(s.D.kind==='격자')used.add('카드뒤집기');if(s.D.kind!=='격자'&&s.D.kind!=='스포트')used.add('노드불켜기')}   // 그림 칸: 칩줄세우기 → 커서가 칩을 누르면 그림 기법
+  s.D=s.diagram||null;if(s.D){s.D.chips.forEach((c,k)=>c.t0=t0+k*.03);if(s.D.chips.length)used.add('칩줄세우기');used.add({격자:'스포트라이트',스포트:'스포트라이트',짝:epPAIR,삼각:epTRI,잇기:'노드불켜기'}[s.D.kind]);if(s.D.kind==='격자')used.add(GRIDALT?'물결링':'카드뒤집기');if(s.D.kind!=='격자'&&s.D.kind!=='스포트')used.add('노드불켜기')}   // 그림 칸: 칩줄세우기 → 커서가 칩을 누르면 그림 기법
   if(s.CWs.length){const st=s.tc+(s.D?.15:.1),avail=t1-.45-st;
    if(s.rev==='타자기'){const n=s.CWs.reduce((a,o)=>a+[...o.t].length+1,0),cs=Math.min(.06,Math.max(.025,avail/Math.max(1,n)));let k=0;s.CWs.forEach(o=>{o.t0=st+k*cs;o.cs=cs;k+=[...o.t].length+1})}
    else if(s.rev==='마스크상승'){const nl=Math.max(...s.CWs.map(o=>o.li))+1,ls=Math.min(STEP,Math.max(.08,(t1-.45-st)/Math.max(1,nl-1)));s.CWs.forEach(o=>o.t0=st+o.li*ls)}
@@ -280,10 +282,11 @@ UIK.layoutPage=(L,D,{canvas='cv'}={})=>{const g=document.getElementById(canvas).
   if(s.target){acts.push({t:s.tc,x:s.target.x,y:s.target.y,act:'click',rect:s.target.rect,kind:s.D?'칩':'카드'});lastClick=[s.target.x,s.target.y];if(!s.D)used.add('카드누름')}
   // 형광반전: 풀이가 다 뜬 뒤 커서가 핵심어를 왼쪽→오른쪽으로 끌어 칠함(시간이 남는 장면만)
   const lastT=s.CWs.length?Math.max(...s.CWs.map(o=>o.t0+(o.cs?[...o.t].length*o.cs:WLEN))):t0;s.lastT=lastT;
-  if(s.kw&&s.rev!=='핵심어강조자막'&&t1-lastT>=.75){s.hl={t:lastT+.15,d:.4,o:s.kw};used.add('형광반전');
+  if(s.kw&&s.rev!=='핵심어강조자막'&&t1-lastT>=.75&&AV.has('형광반전')&&!AV.has('핵심어뽑기')){s.pk={t:lastT+.15,d:.35,o:s.kw};used.add('핵심어뽑기');acts.push({t:s.pk.t,x:s.kw.x+s.kw.w/2,y:(s.kw.top+s.kw.bot)/2,act:'click',rect:[s.kw.x,s.kw.top,s.kw.w,s.kw.bot-s.kw.top],kind:'핵심어뽑기'})}   /* 대표 12/05: 앞 3편이 형광반전을 썼으면 커서가 핵심어를 눌러 나머지 어절이 가라앉음 */
+  else if(s.kw&&s.rev!=='핵심어강조자막'&&t1-lastT>=.75){s.hl={t:lastT+.15,d:.4,o:s.kw};used.add('형광반전');
    acts.push({t:s.hl.t,x:s.kw.x+6,y:(s.kw.top+s.kw.bot)/2,act:'slider',rect:[s.kw.x,s.kw.top,s.kw.w,s.kw.bot-s.kw.top],kind:'형광반전',drag:[s.kw.x+s.kw.w-6,s.hl.t+s.hl.d]})}
    /* 박자마다 작은 사건(대표 11/28 '0.5초 정지 금지'): 풀이가 다 선 뒤 장면 끝까지 — 칩 차례로 불켜기 · 형광 띠가 다음 어절로 · 생년 숫자 다시 굴림 */
-   s.beats=[];let bt=nb(Math.max(lastT,s.hl?s.hl.t+s.hl.d:0,s.tc||0)+.05);while(bt<t1-.12){s.beats.push(bt);bt+=BT}if(s.beats.length){used.add('박자사건');if(s.D&&s.D.chips.length>1)used.add('노드불켜기')}});
+   s.beats=[];let bt=nb(Math.max(lastT,s.hl?s.hl.t+s.hl.d:0,s.pk?s.pk.t+s.pk.d:0,s.tc||0)+.05);while(bt<t1-.12){s.beats.push(bt);bt+=BT}if(s.beats.length){used.add('박자사건');if(s.D&&s.D.chips.length>1)used.add('노드불켜기')}});
  const C=L.cta;C.QW=lines(C.q,C.q.y,CW[0],cw,C.q.onCard?'카드글':'글');C.CWs=cardWords(C.card);stag(C.CWs,C.t[0]+.1,SMIN);used.add('어절시차');
  C.fromRect=SC.length&&SC[SC.length-1].target?SC[SC.length-1].target.rect:null;stag(C.CWs,C.t[0]+FLY+.05,SMIN);C.tc=Math.min(C.t[0]+FLY+.2+SMIN*C.CWs.length,C.t[1]-1.6);acts.push({t:C.tc,x:C.target.x,y:C.target.y,act:'click',rect:C.target.rect,kind:'단추'});
  acts.sort((a,b)=>a.t-b.t);
@@ -317,7 +320,11 @@ UIK.layoutPage=(L,D,{canvas='cv'}={})=>{const g=document.getElementById(canvas).
   else if(s.rev==='마스크상승'){s.CWs.forEach(o=>{const q=E((t-o.t0)/WLEN);if(q<=0)return;g.save();g.beginPath();g.rect(c.x0,o.top-6,c.x1-c.x0,o.bot-o.top+12);g.clip();TX(o,o.t,o.x,o.y+(1-q)*(o.bot-o.top+12));g.restore();FX.mark('마스크상승')})}
   else if(s.rev==='핵심어강조자막'){s.CWs.forEach(o=>{const q=E((t-o.t0)/WLEN);if(q<=0)return;if(o===s.kw){g.save();g.globalAlpha=q;g.fillStyle=pal.강조;g.fillRect(o.x,o.top+(o.bot-o.top)*.55,o.w*q,(o.bot-o.top)*.45);g.restore();FX.mark('핵심어강조자막')}fade(o,t)})}
   else if(s.rev==='카드뒤집기'){if(t>=s.tc+.3)s.CWs.forEach(o=>TX(o,o.t,o.x,o.y))}
+  else if(s.rev==='글자셔터'){s.CWs.forEach(o=>{const q=E((t-o.t0)/WLEN);if(q<=0)return;const h=o.bot-o.top+12,m=(o.top+o.bot)/2;g.save();g.beginPath();g.rect(o.x-4,m-h*q/2,o.w+8,h*q);g.clip();TX(o,o.t,o.x,o.y);g.restore();FX.mark('글자셔터')})}   /* 어절이 가운데에서 위아래로 열림(감속, 넘침 없음) */
+  else if(s.rev==='글자스태거'){s.CWs.forEach(o=>{if(t<o.t0)return;const ch=[...o.t];g.save();g.font=o.f;let x=o.x;ch.forEach((c_,k)=>{const q=E((t-o.t0-k*.03)/.3);const w_=g.measureText(c_).width;if(q>0)TX(o,c_,x,o.y+(1-q)*RISE*.6,q);x+=w_});g.restore();FX.mark('글자스태거')})}   /* 글자가 한 자씩 0.03초 차로 떠오름(기울기 없음 — 레퍼런스 룩) */
+  else if(s.rev==='마스크올라오기'){s.CWs.forEach(o=>{const q=E((t-o.t0)/WLEN);if(q<=0)return;g.save();g.beginPath();g.rect(o.x-4,o.top-6,o.w+8,o.bot-o.top+12);g.clip();TX(o,o.t,o.x,o.y+(1-q)*(o.bot-o.top+12));g.restore();FX.mark('마스크올라오기')})}   /* 어절마다 보이지 않는 선 아래에서 올라옴(마스크상승은 줄 단위) */
   else s.CWs.forEach(o=>fade(o,t));
+  if(s.pk&&t>=s.pk.t){const q=E((t-s.pk.t)/s.pk.d);FX.mark('핵심어뽑기');s.CWs.forEach(o=>{if(o===s.pk.o||t<o.t0)return;const a=1-.62*q;g.save();g.fillStyle=pal.카드;g.globalAlpha=1-a;g.fillRect(o.x-2,o.top-2,o.w+4,o.bot-o.top+4);g.restore()})}   /* 핵심어 빼고 나머지 어절이 카드색으로 가라앉음 */
 };
  const chipD=(c,on,a=1,sx=1,k=1)=>{if(a<=0)return;const D_=null;g.save();g.globalAlpha=a*(!on&&pal.강조===pal.카드?.6:1);/* 켜짐·꺼짐 색이 같은 판(네온 판 등)은 꺼진 칩을 가라앉혀 구분 */g.translate(c.x,c.y);g.scale(Math.max(.03,sx)*k,k);g.fillStyle=on?pal.강조:pal.카드;g.beginPath();g.roundRect(-c.w/2,-c.R,c.w,2*c.R,c.rad);g.fill();
   if(sx>.85){g.fillStyle=on?pal.강조위글:pal.카드글;g.font=c.f;if(c.ink){g.textAlign='left';g.textBaseline='alphabetic';g.fillText(c.t,-(c.ink[0]+c.ink[2])/2,-(c.ink[1]+c.ink[3])/2)}else{g.textAlign='center';g.textBaseline='middle';g.fillText(c.t,0,4)}}g.restore()};   /* 칩 글 = 잉크 상자 가운데 */
@@ -326,6 +333,8 @@ UIK.layoutPage=(L,D,{canvas='cv'}={})=>{const g=document.getElementById(canvas).
  const diagramDraw=(s,t)=>{if(s.D.kind!=='스포트'){_d0(s,t);const bk=beatK(s,t),D_=s.D;if(bk&&D_.chips.length>1){const c=D_.chips[(D_.lit+bk.k+1)%D_.chips.length],q=bk.u<.12?mix(1,1.06,E(bk.u/.12)):mix(1.06,1,E(Math.min(1,(bk.u-.12)/.2)));chipD({...c,R:D_.r,rad:D_.radius,f:'800 '+D_.size+'px '+fam},true,1,1,q);FX.mark('노드불켜기');FX.mark('박자사건')}return}   /* 박자마다 칩 차례로 불켜기 */const D_=s.D;FX.spotlight(g,t,s.t[0]+.05,{items:D_.labels,pick:D_.pick,cols:D_.cols,font:`800 64px ${fam}`,ink:pal.글,acc:pal.강조,on:pal.강조위글,lift:s.tc-s.t[0]-.05,area:{x0:D_.area[0],x1:D_.area[1],y0:D_.y,y1:D_.y+D_.h}})};   // 엔진 FX.spotlight 를 조판 데이터 칸에 그대로
  const _d0=(s,t)=>{const D_=s.D,tc=s.tc,cs=D_.chips.map(c=>({...c,R:D_.r,rad:D_.radius,f:`800 ${D_.size}px ${fam}`})),lit=D_.lit,u=t-tc;
   const app=c=>Math.min(1,E((t-c.t0)/.15));if(cs.some(c=>t>=c.t0&&t<c.t0+.25))FX.mark('칩줄세우기');
+  if(D_.kind==='격자'&&GRIDALT){const on=u>=0,dim=u>=.3?mix(1,.6,E((u-.3)/.25)):1;
+   cs.forEach((c,k)=>{if(k===lit){const pk=u>=0&&u<.35?mix(.97,1,E((u-.1)/.25)):1;chipD(c,on,app(c),1,pk);if(u>=0&&u<.5){const q=E(u/.5);g.save();g.globalAlpha=1-q;g.strokeStyle=pal.강조;g.lineWidth=6;g.beginPath();g.roundRect(c.x-c.w/2-q*40,c.y-c.R-q*40,c.w+q*80,2*c.R+q*80,c.rad+q*40);g.stroke();g.restore();FX.mark('물결링')}}else chipD(c,false,app(c)*dim)});if(u>=.3&&u<.6)FX.mark('스포트라이트');return}   /* 물결링: 누른 칩 둘레로 테두리가 퍼지며 사라짐(감속, 넘침 없음) */
   if(D_.kind==='격자'){const fl=u>=0&&u<.3,sx=fl?Math.abs(Math.cos(Math.PI*E(u/.3))):1,on=u>=.15,dim=u>=.3?mix(1,.6,E((u-.3)/.25)):1;   // 카드뒤집기 + 스포트라이트(나머지 칩은 0.6 으로 가라앉음)
    cs.forEach((c,k)=>{if(k===lit){const pk=u>=0&&u<.35?mix(.97,1,E((u-.1)/.25)):1;chipD(c,on,app(c),sx,pk)}else chipD(c,false,app(c)*dim)});if(fl)FX.mark('카드뒤집기');if(u>=.3&&u<.6)FX.mark('스포트라이트');return}
   if(D_.kind==='짝'){const A=cs[0],B=cs[1],p=u<.1?0:E((u-.1)/.35);if(p>0){const a1=[A.x+A.w/2+18,A.y-28],b1=[B.x-B.w/2-18,B.y-28];
