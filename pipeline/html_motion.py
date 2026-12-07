@@ -115,6 +115,192 @@ async def _shoot(html, 초, fps, w, h, tmp, 한계, 구역, 블러=1, ch="reel",
 BEAT = None   # K-294: tools/beat_grid.py 로 잰 {bpm, offset} — main 의 --음악=<파일> 이 채운다. 페이지는 F.BEAT.T(k)
 
 
+# ===================== R01B B CORRECTION 01 — one renderer-owned script-reel identity (B-F01~08) =====================
+# 대본 릴스(새로 만들거나 고친 출력)인지는 이 한 곳(대본_신원)에서만 정하고 모든 관문이 같은 값을 쓴다.
+#  · 근거: 브라우저 SCRIPT(지웠다 다시 null 로 만든 것도 init 덫 __zsScriptSeen 으로 잡음) · HTML 소스의 SCRIPT 선언
+#    (window.SCRIPT / window["SCRIPT"] / SCRIPT= 어느 철자든) · 렌더러 뿌리 specs/scripts/<HTML 이름>.json — 하나라도 있으면 대본 릴스.
+#  · 대본 id 는 글자·숫자·_·- 만(경로 탈출 막음). 근거는 있는데 id 를 못 정하면 막음.
+#  · 대본 릴스에 대한 예외는 '신뢰 외부 승인 연결'이 있어야 하는데 이 통합에는 없다 → 페이지가 낸 증빙(CORE_FX_SKIP _sha),
+#    경로 이름만 맞춘 옛 승인(기존_승인_예외), 자기 선언(ZS_LOOK='legacy' · __zsJWOK), 환경 변수(ZS_SAFE_OK·ZS_FX_OK)는
+#    대본 릴스 필수 검사를 줄이지 못한다(의존성: R01C 신뢰 승인 연결). 대본이 아닌 릴스·광고 경로는 예전 그대로.
+_SCRIPT_DECL_RE = re.compile(r"""(?:\bwindow\s*(?:\.\s*SCRIPT\b|\[\s*['"`]SCRIPT['"`]\s*\])|(?<![\w$.])SCRIPT\b)\s*=(?!=)""")
+_SCRIPT_LIT_RE = re.compile(r"""(?:\bwindow\s*(?:\.\s*SCRIPT|\[\s*['"`]SCRIPT['"`]\s*\])|(?<![\w$.])SCRIPT)\s*=\s*['"`]([^'"`]+)['"`]""")
+_SID_RE = re.compile(r"^[0-9A-Za-z\uac00-\ud7a3_-]{1,80}$")
+_SCRIPT_TRAP_JS = ("(function(){try{let v;Object.defineProperty(window,'SCRIPT',{configurable:true,enumerable:true,"
+                   "get(){return v},set(x){v=x;if(x){window.__zsScriptSeen=String(x);(window.__zsScriptAll=window.__zsScriptAll||[]).push(String(x))}}})}catch(e){}})();")
+# B-C02-F03: 지금 값·덫이 본 값 전부를 돌려준다(값이 둘 이상이면 충돌로 막음)
+_SCRIPT_RT_JS = ("() => { const o=[]; const add=x=>{ if(x!==undefined&&x!==null&&x!==false&&x!=='') o.push(String(x)) };"
+                 " try{add(window.SCRIPT)}catch(e){} add(window.__zsScriptSeen);"
+                 " if(Array.isArray(window.__zsScriptAll)) window.__zsScriptAll.forEach(add); return [...new Set(o)] }")
+_FX_RT_JS = "() => (Array.isArray(window.FX) ? window.FX.map(x => String(x)) : null)"
+
+
+def _루트():
+    """렌더러 뿌리(motion/ 의 부모) — specs/ 를 찾는 유일한 기준(HTML 위치로 짐작하지 않음, B-F01)."""
+    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _JS주석빼기(src):
+    """대표 승인(B CORRECTION_02 정책 ①): 주석 속 SCRIPT= 로 대본 릴스로 잘못 보지 않게, 식별용 소스 검사 전에 주석만 뺀다.
+    HTML 주석(<!-- -->)은 어디서나, //·/* */ 는 <script> 안에서만 뺀다(따옴표·백틱 문자열 안의 // 는 그대로 — 'http://…' 등).
+    '·" 문자열은 줄바꿈에서 끝난 것으로 본다(덜 빼는 쪽 — 진짜 선언을 숨기지 않게). 실제로 실행된 대입은 브라우저 덫이 따로 잡는다."""
+    src = re.sub(r"<!--.*?-->", " ", src, flags=re.S)
+
+    def _js(t):
+        out, i, n, q = [], 0, len(t), None
+        while i < n:
+            c = t[i]
+            if q:
+                out.append(c)
+                if c == "\\" and i + 1 < n:
+                    out.append(t[i + 1]); i += 2; continue
+                if c == q or (c == "\n" and q != "`"):
+                    q = None
+                i += 1; continue
+            if c in "'\"`":
+                q = c; out.append(c); i += 1; continue
+            if t.startswith("//", i):
+                j = t.find("\n", i); i = n if j < 0 else j; continue
+            if t.startswith("/*", i):
+                j = t.find("*/", i + 2); i = n if j < 0 else j + 2; out.append(" "); continue
+            out.append(c); i += 1
+        return "".join(out)
+    return re.sub(r"(<script\b[^>]*>)(.*?)(</script\s*>)", lambda m: m.group(1) + _js(m.group(2)) + m.group(3), src, flags=re.S | re.I)
+
+
+def 대본_신원(html=None, pg=None, 이전=None):
+    """B-F01·B-C02-F01/F03: 대본 릴스 여부·대본 id 를 정한다. 돌려줌 {script, sid, sid_raw, why, 후보, 충돌}.
+    이전(같은 작업에서 먼저 정한 신원)을 받으면 그 근거·후보를 그대로 이어받는다 — 한 번 대본 릴스로 정해진 작업은 뒤 관문에서 비대본으로 바뀌지 않는다.
+    후보(브라우저 지금 값·덫이 본 값 · 소스 선언 · 렌더러 뿌리 대본 표 이름 · 그 표의 id)가 서로 다르면 충돌 — sid 없음(막음)."""
+    why, 후보 = [], []
+    if 이전:
+        why += [w for w in 이전.get("why", []) if w not in why]
+        후보 += [tuple(x) for x in 이전.get("후보", [])]
+    if pg is not None:
+        rt = pg.evaluate(_SCRIPT_RT_JS)
+        rt = [rt] if isinstance(rt, str) else list(rt or [])
+        for x in rt:
+            if x:
+                후보.append((str(x), "runtime"))
+        if rt and "runtime" not in why:
+            why.append("runtime")
+    if html:
+        try:
+            src = _JS주석빼기(open(html, encoding="utf-8").read())
+        except Exception as e:
+            src = ""; why.append(f"source-unreadable:{type(e).__name__}")   # 못 읽으면 대본이 아니라고 넘기지 않음
+        if _SCRIPT_DECL_RE.search(src):
+            if "source" not in why:
+                why.append("source")
+            후보 += [(m.group(1), "source") for m in _SCRIPT_LIT_RE.finditer(src)]
+        stem = os.path.splitext(os.path.basename(html))[0]
+        for c in dict.fromkeys([stem, re.sub(r"(_b\d+)?_v\d+$|_b\d+$", "", stem)]):
+            if c and _SID_RE.match(c) and os.path.exists(os.path.join(_루트(), "specs", "scripts", c + ".json")):
+                if "specs-json:" + c not in why:
+                    why.append("specs-json:" + c)
+                후보.append((c, "specs-json")); break
+    후보 = list(dict.fromkeys(후보))
+    ids = list(dict.fromkeys(x for x, _ in 후보))
+    for x in [i for i in ids if _SID_RE.match(i)]:   # 대본 표 안의 id 가 파일 이름과 다르면 그것도 후보(충돌)
+        try:
+            _jid = json.load(open(os.path.join(_루트(), "specs", "scripts", x + ".json"), encoding="utf-8")).get("id")
+        except Exception:
+            _jid = None
+        if isinstance(_jid, str) and _jid and _jid != x:
+            후보.append((_jid, "specs-json-id:" + x)); ids.append(_jid)
+    ids = list(dict.fromkeys(ids))
+    충돌 = len(ids) > 1
+    sid = ids[0] if len(ids) == 1 else None
+    ok = bool(sid) and bool(_SID_RE.match(str(sid)))
+    return {"script": bool(why), "sid": str(sid) if ok else None, "sid_raw": (ids if 충돌 else sid), "why": why,
+            "후보": 후보, "충돌": 충돌}
+
+
+def _신원_막음(신원, 관문):
+    """대본 릴스인데 쓸 수 있는 대본 id 가 없을 때의 막음 문장(관문 이름만 다름)."""
+    if 신원.get("충돌"):
+        return (f"[대본] 대본 id 가 서로 달라요 — " + " · ".join(f"{p}={x!r}" for x, p in 신원["후보"])
+                + f" — {관문}을 어느 대본으로 잴지 정할 수 없어 막음(B-C02-F03, 신뢰 연결은 R01C)")
+    return (f"[대본] 대본 릴스 근거({'·'.join(신원['why'])})가 있는데 확인 가능한 대본 id 가 없어요(브라우저 SCRIPT 없음·지움·잘못된 id {신원['sid_raw']!r})"
+            f" — window.SCRIPT='<대본 id>' 를 밝히세요. {관문}을 건너뛸 수 없어요(B-F01, 우회 차단)")
+
+
+def _UI정책_문제(U):
+    """B-C02 ④: rules_master reel.ui_look 이 비어 있지 않아도 대본 릴스가 쓰는 필수 항목이 빠지면 막음 — 기본값으로 채우지 않는다."""
+    if not isinstance(U, dict) or not U:
+        return ["reel.ui_look 을 읽지 못함"]
+    out = []
+    E = U.get("효과음")
+    if not isinstance(E, dict) or not isinstance(E.get("금지"), list) or not E["금지"] or not all(isinstance(x, str) and x for x in E["금지"]):
+        out.append("효과음.금지 목록 없음")
+    V = U.get("음량")
+    if not isinstance(V, dict):
+        out.append("음량 표 없음")
+    else:
+        for k in ("BGM_LUFS", "더킹_LUFS", "더킹_어택_s", "더킹_릴리스_s", "효과음_dB"):   # B-C03-F03: 효과음_dB 도 승인 값 — 빠지면 0dB 로 채우지 않고 막음
+            if not isinstance(V.get(k), (int, float)) or isinstance(V.get(k), bool):
+                out.append(f"음량.{k} 없음")
+    return out
+
+
+def _FX정책_문제(R):
+    """B-C02 ④: specs/reel_core_fx.json 이 대본 릴스 K-310 에 쓰는 필수 항목(UI룩 화면·소리 각 칸의 이름·마크·값, 박자 이름)."""
+    if not isinstance(R, dict):
+        return ["표가 객체가 아님"]
+    out = []
+    U = R.get("UI룩")
+    if not isinstance(U, dict):
+        return ["UI룩 없음"]
+    화면, 소리 = U.get("화면"), U.get("소리")
+    if not isinstance(화면, list) or not 화면:
+        out.append("UI룩.화면 비었음")
+    else:
+        for i, x in enumerate(화면):
+            if not isinstance(x, dict) or not isinstance(x.get("이름"), str) or not x["이름"] or not isinstance(x.get("마크"), list) or not x["마크"] or not all(isinstance(m, str) and m for m in x["마크"]):
+                out.append(f"UI룩.화면[{i}] 이름·마크 빠짐")
+    if not isinstance(소리, list) or not 소리:
+        out.append("UI룩.소리 비었음")
+    else:
+        for i, x in enumerate(소리):
+            v = x.get("값") if isinstance(x, dict) else None
+            if not isinstance(x, dict) or not isinstance(x.get("이름"), str) or not x["이름"] or not isinstance(v, str) or not (
+                    v == "CUTS" or (":" in v and all(p for p in v.split(":", 1)[1].split("|")))):
+                out.append(f"UI룩.소리[{i}] 이름·값 빠짐")
+    B = R.get("박자")
+    if not isinstance(B, dict) or not isinstance(B.get("이름"), str) or not B["이름"]:
+        out.append("박자.이름 없음")
+    return out
+
+
+def _신원_브라우저(html, 초, ch="reel", 이전=None):
+    """B-C02-F02: 소리 없는 최종 출력을 만들기 전에 브라우저 신원(덫 포함)을 미리 잰다. 타임라인을 0.5초마다 훑어 늦게 생기는 SCRIPT 도 본다."""
+    from playwright.sync_api import sync_playwright
+    C = CS.CH[ch]
+    with sync_playwright() as pw:
+        b = pw.chromium.launch(); pg = b.new_page(viewport={"width": C["w"], "height": C["h"]})
+        try:
+            pg.add_init_script(_SCRIPT_TRAP_JS + _spec_js(ch) + "window.__zsNoBG=1;")   # B-C03-F02: 관문과 같은 페이지 환경(ZS_SPEC 등)
+            pg.goto("file://" + os.path.abspath(html)); pg.wait_for_function("typeof window.seek === 'function'", timeout=15000)
+            t_ = 0.0
+            while t_ < 초:
+                pg.evaluate("t => window.seek(t)", t_); t_ += 0.5
+            return 대본_신원(html, pg, 이전)
+        finally:
+            b.close()
+
+
+def _js문자열(tok):
+    """B-F05(b1): 페이지 배열 글자 한 칸을 JavaScript 문자열로 풀어 읽는다(\\uXXXX·\\u{…}·\\xXX·\\n 등)."""
+    s = tok.strip()
+    if len(s) >= 2 and s[0] == s[-1] and s[0] in "'\"`":
+        s = s[1:-1]
+    def _u(m):
+        h = m.group(1) or m.group(2) or m.group(3)
+        if h: return chr(int(h, 16))
+        return {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "v": "\v", "0": "\0"}.get(m.group(4), m.group(4))
+    return re.sub(r"\\u\{([0-9a-fA-F]+)\}|\\u([0-9a-fA-F]{4})|\\x([0-9a-fA-F]{2})|\\(.)", _u, s)
+
+
 def UI룩():
     """rules_master reel.ui_look(대표 2026-11-27 'UI 인터랙션 룩'). 사본 엔진은 옆 저장소 kcos-motion 의 마스터를 읽고, 못 찾으면 빈 값(엔진 기본값)."""
     for r in (os.path.join(os.path.dirname(HERE), "rules", "rules_master.json"), os.path.join(os.path.dirname(os.path.dirname(HERE)), "kcos-motion", "rules", "rules_master.json")):
@@ -295,14 +481,17 @@ def CTA_검사(pg, 초, ch="reel"):
     return bad
 
 
-def 대본_검사(pg, 초, ch="reel"):
+def 대본_검사(pg, 초, ch="reel", html=None, 신원=None):
     """11/17 18:23 대표(K-227): '블로그 원고처럼 릴스 대본 작성 규칙 안만드냐'. window.SCRIPT='대본 id' 를 밝히면
     specs/scripts/<id>.json 을 읽어 ① 대본 카드 검사(tools/script_audit) ② 장면마다 화면글·풀이가 그 시간대에 화면에 나오는지
     ③ CTA 큰말·이유·단추가 CTA 장면에 나오는지 잰다. 대본이 draft 면 막는다(대표 확인 뒤 approved). 밝히지 않은 옛 영상은 건드리지 않는다."""
-    sid = pg.evaluate("window.SCRIPT||null")
-    if not sid: return []
-    import json, re, sys as _s
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); f = os.path.join(root, "specs", "scripts", f"{sid}.json")
+    신원 = 신원 or 대본_신원(html, pg)   # B-F01: 관문마다 따로 짐작하지 않는다
+    if not 신원["script"]: return []
+    sid = 신원["sid"]
+    if not sid:
+        return [_신원_막음(신원, "대본 검사")]
+    import sys as _s   # B-F05: 'import re' 지역 가림(UnboundLocalError) 제거 — 모듈의 re·json 을 쓴다
+    root = _루트(); f = os.path.join(root, "specs", "scripts", f"{sid}.json")
     if not os.path.exists(f): return [f"[대본] specs/scripts/{sid}.json 이 없어요(K-227)"]
     _s.path.insert(0, os.path.join(root, "tools"))
     import script_audit as SA
@@ -399,8 +588,14 @@ def 대본_검사(pg, 초, ch="reel"):
     # K-042 장식 아이콘 금지: 페이지가 아이콘 파일을 쓰지 않아야
     if pg.evaluate(r"() => /icons\/|lucide|phosphor/i.test(document.documentElement.outerHTML)"): bad.append("[아이콘] 아이콘 파일을 써요 — 장식 아이콘 금지(K-042)")
     # 대표 2026-11-27 UI 인터랙션 룩: 카툰·예능 효과음 금지 · 스냅 펀치·마커는 마지막 장면만
-    if pg.evaluate("() => window.ZS_LOOK !== 'legacy'"):
-        _U = UI룩(); _ban = set((_U.get("효과음") or {}).get("금지", []))
+    # B-F07: 대본 릴스는 승인된 UI 인터랙션 룩 정책을 쓴다 — 페이지의 legacy 자기 선언·경로만 맞춘 옛 승인은 새 출력 승인이 아니다
+    #        (신뢰 외부 승인 연결 없음, R01C). 자기 선언 자체는 안전영역_막기 가 한 번 막음으로 보인다.
+    _ui_look_ok_d = True
+    if _ui_look_ok_d:
+        _U = UI룩(); _Up = _UI정책_문제(_U)
+        if _Up: bad.append(f"[정책 미확인] rules_master reel.ui_look 필수 항목({'·'.join(_Up)})이 없어 대본 릴스 UI 룩 검사를 할 수 없어요 — 약하게 넘기지 않고 막음(B-F08·B-C02)")
+        _U = _U if isinstance(_U, dict) else {}
+        _ban = set((_U.get("효과음") or {}).get("금지", []))
         _bad_k = sorted({str(c.get("k")) for c in pg.evaluate("() => window.SFX || []") if str(c.get("k")) in _ban})
         if _bad_k: bad.append(f"[UI 룩 효과음] 카툰·예능 효과음 {'·'.join(_bad_k)} — 클릭·스위치·타건·소프트 우쉬 같은 UI 효과음만(rules_master reel.ui_look)")
         _last = float(S["장면"][-1]["초"][0]) if S.get("장면") else 0.0; _tt = 0.0
@@ -417,7 +612,7 @@ def 대본_검사(pg, 초, ch="reel"):
         pg.evaluate("t => {window.__zsTxt=[];window.seek(t)}", 초 - 0.05)
         _rows = [r for r in pg.evaluate("() => window.__zsTxt") if not r[7] and str(r[0]).strip()]
         _cta = "".join(str(c.get(k, "")) for k in ("큰말", "이유", "단추")).replace(" ", "")
-        _cta += str((UI룩().get("엔진_개편_1128") or {}).get("끝_단추_완료글", "")).replace(" ", "") if pg.evaluate("window.ZS_LOOK!=='legacy'") else ""   # 대표 2026-11-28 '저장 버튼 클릭 시 … ✓ 저장 완료 칩' — 단추 상태 글(마스터에 등록한 것만)
+        _cta += str((UI룩().get("엔진_개편_1128") or {}).get("끝_단추_완료글", "")).replace(" ", "") if _ui_look_ok_d else ""   # 대표 2026-11-28 '저장 버튼 클릭 시 … ✓ 저장 완료 칩' — 단추 상태 글(마스터에 등록한 것만)
         _fr = [str(r[0]) for r in _rows if str(r[0]).replace(" ", "") not in _cta]
         if _fr: bad.append(f"[CTA] 대본에 없는 글이 CTA 장면에: {', '.join(_fr[:4])} — 대본 CTA(큰말·이유·단추)만(K-236)")
         _big = sorted({round(r[2]) for r in _rows if r[5] >= B.get("cta_min_px", 84) - 0.5})
@@ -979,7 +1174,7 @@ def _wav쓰기(path, x, sr=48000):
     w.writeframes((np.clip(x, -1, 1) * 32767).astype("int16").tobytes()); w.close()
 
 
-def 소리붙이기(mp4, 초, html, 분위기="fun", 이름=None, 음악파일=None):
+def 소리붙이기(mp4, 초, html, 분위기="fun", 이름=None, 음악파일=None, 신원=None):
     """음악 + HTML 의 window.SFX 효과음 → 4층 섞기·덕킹(기본 끔)·마스터(-16 LUFS / -1 dBTP, K-303) → 48kHz aac. 영상은 다시 인코딩하지 않는다.
     대표 11/24 "오디오 4층 싱크 + 덕킹 + 마스터링(알렉스 B)". 층 표 specs/audio_layers.json.
     페이지 API: window.SFX=[{t,k,v,lead}] (k 로 층: 이동·타격·저음, 이동 층은 0.06초 선행, lead:0 이면 끔)
@@ -990,13 +1185,19 @@ def 소리붙이기(mp4, 초, html, 분위기="fun", 이름=None, 음악파일=N
     from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:
         b = pw.chromium.launch(); pg = b.new_page()
-        if BEAT: pg.add_init_script("window.ZS_BEAT=" + json.dumps({"bpm": BEAT["bpm"], "offset": BEAT["offset"]}))   # K-294: 렌더 때와 같은 박자로 효과음 시각을 읽는다
+        pg.add_init_script(_SCRIPT_TRAP_JS + ("window.ZS_BEAT=" + json.dumps({"bpm": BEAT["bpm"], "offset": BEAT["offset"]}) + ";" if BEAT else ""))   # K-294 박자 · B-C02-F01 SCRIPT 덫(관문과 같은 근거)
         pg.goto(__import__("pathlib").Path(os.path.abspath(html)).as_uri())   # 윈도 경로도 되게(file:///C:/…)
         cues = pg.evaluate("() => window.SFX || []"); vo = pg.evaluate("() => window.VO || []")
         drops = pg.evaluate("() => window.DROP || []"); drop_ok = pg.evaluate("() => window.DROP_OK === true")
         ducks = pg.evaluate("() => window.DUCK || []"); duck_ok = pg.evaluate("() => window.DUCK_OK === true"); cuts = pg.evaluate("() => window.CUTS || []")
         lead = pg.evaluate("() => (typeof window.SFX_LEAD === 'number') ? window.SFX_LEAD : null")
-        ui_look = pg.evaluate("() => window.ZS_LOOK !== 'legacy'")
+        _신원_s = 대본_신원(html, pg, 신원)   # B-C02-F01: 관문이 정한 신원을 이어받는다(이 브라우저만 보고 비대본으로 바꾸지 않음)
+        ui_look = True if _신원_s["script"] else pg.evaluate("() => window.ZS_LOOK !== 'legacy'")
+        if _신원_s["script"] and not _신원_s["sid"]:
+            b.close(); raise SystemExit("[막음] " + _신원_막음(_신원_s, "소리 붙이기"))
+        _Up = _UI정책_문제(UI룩()) if _신원_s["script"] else []
+        if _Up:
+            b.close(); raise SystemExit(f"[막음] 대본 릴스 UI 룩 음량 정책(rules_master reel.ui_look) 필수 항목({'·'.join(_Up)})이 없어요 — 기본값으로 넘기지 않음(B-F08·B-C02)")
         auto = pg.evaluate("() => window.SFX_AUTO === true"); end_tail = pg.evaluate("() => window.END_TAIL || null"); loop = pg.evaluate("() => window.LOOP === true")
         evs = []
         if auto:   # 알렉스 B(중) 사건→효과음: 타임라인을 1/30초로 훑어 효과 함수가 적은 사건을 모은다
@@ -1047,7 +1248,8 @@ def 소리붙이기(mp4, 초, html, 분위기="fun", 이름=None, 음악파일=N
     q = 큐정리(cues, cuts, lead, 표); 층들 = _효과음층(초, q, SR, 표)
     s = sum(층들[L] * 10 ** (층db[L] / 20) for L in 효과음층); EL = 표.get("효과음_리미터", {}); Lm = float(EL.get("한계", .5))
     s = 안전리미터(s, SR, 20 * np.log10(Lm), float(EL.get("attack_ms", 1)), float(EL.get("release_ms", 40)))   # K-303: 예전 방식(alimiter limit=0.5·attack 1·release 40) — tanh 는 효과음 머리를 깎아 덜 또렷했음
-    if ui_look: s = s * 10 ** (float((UI룩().get("음량") or {}).get("효과음_dB", 0)) / 20)   # 대표 2026-11-28 'BGM보다 효과음이 너무 커' — rules_master reel.ui_look.음량.효과음_dB
+    if ui_look and _신원_s["script"]: s = s * 10 ** (float(UI룩()["음량"]["효과음_dB"]) / 20)   # B-C03-F03: 대본 릴스는 검증된 승인 값만(기본값 0 없음)
+    elif ui_look: s = s * 10 ** (float((UI룩().get("음량") or {}).get("효과음_dB", 0)) / 20)   # 대표 2026-11-28 'BGM보다 효과음이 너무 커' — rules_master reel.ui_look.음량.효과음_dB
     mix = music + s[:, None]
     if drops:   # K-288 무음 드롭(K-295 뒤로는 대표 확인한 편만): 음악+효과음을 그 구간만 낮춘다(10ms 램프, 목소리는 뒤에 얹으므로 낮아지지 않음)
         mix *= 덕킹곡선(len(mix), SR, [{"t": x["t"], "d": x.get("d", 1.0), "db": DROP_DB, "a": .01, "r": .01} for x in drops], 표)[:, None]; info["무음드롭"] = drops
@@ -1093,13 +1295,20 @@ def _fxlog():
     return os.path.join(ROOT, "docs", "status", "fx_log.json")   # 11/28: 정본 저장소(kcos-motion)엔 ads/ 가 없음 — 저장 위치 표 kcos:상태 에 기록(자오선 사본은 sns-images/ads 그대로)
 
 
-def 기법_검사(html, 이름, 기록=False):
+def 기법_검사(html, 이름, 기록=False, 신원=None, fx_rt=None):
     """11/10 대표 22:04 "같은 틀이라니 모션이 얼마나 많은데": HTML 의 window.FX(motion_fx.js 기법 이름)가
     앞 3편과 3개 넘게 겹치면 막는다. ZS_FX_OK=1 로만 건너뛴다. 기록=True 면 렌더 뒤 fx_log 에 적는다."""
-    import re
-    m = re.search(r"window\.FX\s*=\s*\[([^\]]*)\]", open(html, encoding="utf-8").read())
-    if not m: return
-    fx = [x.strip().strip("'\"") for x in m.group(1).split(",") if x.strip()]
+    _신원_f = 대본_신원(html, 이전=신원)   # B-C02-F01: 브라우저 관문이 정한 신원(신원)을 이어받는다. 대본 릴스면 ZS_FX_OK 로 줄이지 못함(B-F04)
+    _is_script_reel = _신원_f["script"]
+    m = re.search(r"window\.FX\s*=\s*\[([^\]]*)\]", open(html, encoding="utf-8").read())   # 대표 승인 정책 ②: 기존 글자 선언 방식(호환용)
+    if _is_script_reel and isinstance(fx_rt, list) and fx_rt:
+        fx = [str(x) for x in fx_rt]   # B-C03-F01: 대본 릴스는 관문 브라우저가 읽은 실제 window.FX(빈 배열 선언 뒤 push 로 채운 것 포함)를 먼저 잰다
+    elif m:
+        fx = [_js문자열(x) for x in m.group(1).split(",") if x.strip()]   # b1: \uXXXX 로 적은 한글 이름도 같은 이름으로
+    elif _is_script_reel:
+        raise SystemExit("[막음] 대본 릴스인데 window.FX 기법 목록이 없어요(글자 window.FX=[…] 도, 실행 중 window.FX 배열도 없음) — 기법 겹침 검사를 건너뛸 수 없어요(B-F04)")
+    else:
+        return
     try: log = json.load(open(_fxlog(), encoding="utf-8"))
     except Exception: log = []
     판 = lambda n: re.sub(r"(_b\d+)?_v\d+$|_b\d+$", "", os.path.basename(str(n)))   # 11/15: 고친 판(_v2)은 같은 편 · 11/28: 색조합 시안(_b08 등)도 같은 편 — 자기 옛판과 비교하지 않는다
@@ -1109,17 +1318,19 @@ def 기법_검사(html, 이름, 기록=False):
     # 겹침 셈에서 뺀다 — 빼지 않으면 두 확정 규칙(필수 기법 · 앞 3편 3개 이하 겹침)이 부딪혀 모든 편이 막힌다. 장면 기법만 센다.
     _src = open(html, encoding="utf-8").read()
     # 대표 2026-12-05 '권장안대로': K-379(11/28) 박자 사건·전환 카메라 플라이인도 모든 UI 룩 편 필수라 같은 이유로 뺀다(빼지 않으면 늘 2개가 겹쳐 셈).
-    _base = {"훅직격", "마우스커서", "켄번즈", "어절시차", "버튼상태전환", "컴포넌트모핑", "스냅펀치", "박자사건", "카메라줌"} if "ZS_LOOK='ui'" in _src else set()
+    # 대본 릴스는 승인된 UI 룩 정책(B-F07) — 공통 필수 기법을 겹침 셈에서 뺀다. 대본이 아니면 예전처럼 페이지의 ZS_LOOK='ui' 글자로.
+    # (R01C-2B 운영 반영 2026-12-07: K-383 과 R01B B-F07 을 함께 담음 — 대표 결정 OWNER_DECISION_R01C_2B_HTML_MOTION_MERGE_AND_SCOPE_20261207)
+    _base = {"훅직격", "마우스커서", "켄번즈", "어절시차", "버튼상태전환", "컴포넌트모핑", "스냅펀치", "박자사건", "카메라줌"} if (_is_script_reel or "ZS_LOOK='ui'" in _src) else set()
     for x in 앞:
         겹 = sorted((set(fx) & set(x.get("fx", []))) - _base)
-        if len(겹) > 3 and os.environ.get("ZS_FX_OK") != "1":
+        if len(겹) > 3 and (_is_script_reel or os.environ.get("ZS_FX_OK") != "1"):
             raise SystemExit(f"[막음] 기법이 '{x['name']}' 와 {len(겹)}개 겹쳐요({'·'.join(겹)}). 3개까지만. motion_fx.js LIST 에서 다른 기법을 고르세요.")
     # 11/17 17:19 대표 '모조리 다 이렇게 같은 식으로 만들면 어떡해'(K-225): 같은 기법 이름만 바꾼 복제를 막는다. window.COMP='구도 이름' 을 적고,
     # 앞 3편과 같은 구도면 막는다(색 판만 바꾼 복제도 같은 구도). 구도 = 화면 구성·움직임의 뼈대(슬롯격자·원형짝선·달력넘김·카드뽑기 …).
     mc = re.search(r"window\.COMP\s*=\s*['\"]([^'\"]+)['\"]", open(html, encoding="utf-8").read()); comp = mc.group(1) if mc else None
     if comp:
         for x in 앞:
-            if x.get("comp") == comp and os.environ.get("ZS_FX_OK") != "1":
+            if x.get("comp") == comp and (_is_script_reel or os.environ.get("ZS_FX_OK") != "1"):
                 raise SystemExit(f"[막음] 구도 '{comp}' 가 '{x['name']}' 와 같아요(K-225). 앞 3편과 다른 구도로 — 색·글만 바꾼 복제는 같은 구도예요.")
     # 11/17 20:38 대표 "왜 다 같은 색이고… 너 정리한거 못찾냐?"(K-231): window.PAL='색 판 id' 가 앞 3편과 같으면 막고, 기법은 목록(FX.LIST)에 있는 이름으로 4개 이상
     mp = re.search(r"window\.PAL\s*=\s*['\"]([^'\"]+)['\"]", open(html, encoding="utf-8").read()); pal = mp.group(1) if mp else None
@@ -1131,7 +1342,7 @@ def 기법_검사(html, 이름, 기록=False):
         except Exception: _no = {}
         if pal in _no: raise SystemExit(f"[막음] 색 판 '{pal}' 은 쓰지 않기로 했어요 — {_no[pal]}(K-223)")
         for x in 앞:
-            if x.get("pal") == pal and os.environ.get("ZS_FX_OK") != "1":
+            if x.get("pal") == pal and (_is_script_reel or os.environ.get("ZS_FX_OK") != "1"):
                 raise SystemExit(f"[막음] 색 판 '{pal}' 이 '{x['name']}' 와 같아요(K-231). 앞 3편과 다른 판으로(assets/palettes/color_combos.json).")
         js = os.path.join(HERE, "motion_fx.js")
         out = subprocess.run(["node", "-e", f"global.window={{}};require({json.dumps(js)});require({json.dumps(js.replace('motion_fx.js','motion_fx100.js'))});console.log(JSON.stringify(Object.keys(window.FXK.LIST)))"], capture_output=True, text=True).stdout
@@ -1252,21 +1463,35 @@ def 자오선_판_검사(pg, 초, 간격=0.5):
     return out
 
 
-def 엔진효과_검사(pg, 초, html):
+def 엔진효과_검사(pg, 초, html, 신원=None):
     """K-310(대표 11/25 "1→2→7 먼저", 릴스 누락 감사 ㉗ — 5대 스펙·알렉스 A(상)이 엔진에만 있고 발행 릴스가 안 씀): 대본 릴스(window.SCRIPT)가
     specs/reel_core_fx.json 의 화면 효과를 실제로 그렸는지(FX.mark, 1/60초 간격)·컷 클릭·whoosh·박자 격자·빠른 블러를 재서, 빠지면 [미지원(BLOCKED)].
-    window.CORE_FX_SKIP={'이름':'이유'} 로 뺀 것은 막지 않고 확인 줄로 이유를 보인다. K-310 이전 승인 페이지는 예외 목록(확인 줄)."""
-    if not pg.evaluate("window.SCRIPT||null"): return []
+    B CORRECTION: 페이지의 window.CORE_FX_SKIP·옛 승인 경로 이름은 예외가 아니다(확인 줄만) — 신뢰 외부 승인 연결은 R01C."""
+    신원 = 신원 or 대본_신원(html, pg)   # B-F01
+    if not 신원["script"]: return []
+    if not 신원["sid"]:
+        return [_신원_막음(신원, "K-310 검사")]
     import json as _j
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    root = _루트()
     _c = [os.path.join(root, "specs", "reel_core_fx.json"), os.path.join(os.path.dirname(root), "kcos-motion", "specs", "reel_core_fx.json")]   # 사본 엔진(sns-images)은 옆 정본 표
     _f = next((x for x in _c if os.path.exists(x)), None)
     if not _f: return ["[미지원(BLOCKED)] K-310 specs/reel_core_fx.json 을 찾지 못해 릴스 기본 효과를 잴 수 없어요 — kcos-motion 을 옆에 두세요"]
-    R = _j.load(open(_f, encoding="utf-8"))
+    try:
+        R = _j.load(open(_f, encoding="utf-8"))
+        _문제_R = _FX정책_문제(R)
+    except Exception as e:
+        R, _문제_R = {}, [f"읽기 실패 {type(e).__name__}"]
+    if _문제_R:   # B-F08·B-C02 ④: 필수 정책 표·내부 필수 항목이 빠지면 약하게(legacy 목록으로) 넘기지 않고 막음
+        return [f"[미지원(BLOCKED)] K-310 specs/reel_core_fx.json 필수 항목({'·'.join(_문제_R[:6])})이 없어 대본 릴스 기본 효과를 잴 수 없어요(B-F08·B-C02)"]
     norm = os.path.abspath(html).replace("\\", "/")
-    if any(norm.endswith(p) for p in R["기존_승인_예외"]["페이지"]):
-        print(f"  [확인] K-310 예외: K-310 이전 승인본({os.path.basename(html)}) — 5대 스펙 게이트를 건너뜀. 다시 만들 때 F.reelBase 로"); return []
-    skip = pg.evaluate("window.CORE_FX_SKIP||{}") or {}
+    if any(norm.endswith(p) for p in (R.get("기존_승인_예외") or {}).get("페이지", [])):   # B-F03
+        print(f"  [확인] K-310 옛 승인 경로와 이름이 같아요({os.path.basename(html)}) — 경로만으로는 새 출력 승인이 아니에요(신뢰 외부 승인 연결 없음, R01C). 전체 검사")
+    _skip_req = pg.evaluate("window.CORE_FX_SKIP||{}") or {}
+    if _skip_req:   # B-F02: 페이지가 낸 증빙(_sha 등)은 신뢰 외부 승인이 아니다 — 필수 효과는 그대로 잰다
+        _names = sorted(map(str, _skip_req.keys())) if isinstance(_skip_req, dict) else [str(_skip_req)[:40]]
+        print(f"  [확인] CORE_FX_SKIP {_names} 무시 — 페이지 증빙은 신뢰 외부 승인이 아니에요(R01C). 필수 효과는 그대로 잼")
+    skip = {}
+    _ui_e = R["UI룩"]   # B-F07: 대본 릴스 = 승인된 UI 룩 필수 목록(페이지 legacy 선언을 따르지 않음)
     used0 = set(pg.evaluate("() => Object.keys(window.__zsFxUsed||{})"))   # 불러올 때 표시된 것(F.tempoCuts 는 장면 표를 만들 때 한 번 표시)
     notes0 = pg.evaluate("() => window.__zsNote || []")
     pg.evaluate("() => {window.__zsFxUsed={};window.__zsNote=[]}"); t_ = 0.0
@@ -1279,8 +1504,8 @@ def 엔진효과_검사(pg, 초, html):
         if ok: 표.append((이름, "있음")); return
         if 이름 in skip: 표.append((이름, f"뺌 — {skip[이름]}")); print(f"  [확인] K-310 {이름} 뺌: {skip[이름]}"); return
         if 확인: 표.append((이름, "없음(확인)")); print(f"  [확인] K-310 {이름} 없음"); return
-        표.append((이름, "없음")); bad.append(f"[미지원(BLOCKED)] K-310 {이름} — 대본 릴스 기본 효과를 그리지 않았어요(specs/reel_core_fx.json · F.reelBase). 빼야 하면 window.CORE_FX_SKIP 에 이유")
-    _ui = pg.evaluate("() => window.ZS_LOOK !== 'legacy'") and R.get("UI룩")   # 대표 2026-11-27 UI 인터랙션 룩: 필수 효과 목록을 바꿈
+        표.append((이름, "없음")); bad.append(f"[미지원(BLOCKED)] K-310 {이름} — 대본 릴스 기본 효과를 그리지 않았어요(specs/reel_core_fx.json · F.reelBase). 빼는 예외는 신뢰 외부 승인 연결(R01C) 전에는 받지 않아요 — 효과를 그리세요")
+    _ui = _ui_e
     for x in (R["UI룩"]["화면"] if _ui else R["화면"]):
         판(x["이름"], any(m in used for m in x["마크"]) if x.get("하나면") else all(m in used for m in x["마크"]))
     for x in (R["UI룩"]["소리"] if _ui else R["소리"]):
@@ -1307,26 +1532,43 @@ def 엔진효과_검사(pg, 초, html):
     return bad
 
 
-def 안전영역_막기(html, 초, ch="reel", 표지채널=None):
+def 안전영역_막기(html, 초, ch="reel", 표지채널=None, 맥락=None):
+    """B-C02-F01: 맥락(dict)을 주면 이 관문이 정한 신원·실행 중 window.FX 를 담아 돌려준다 — render 가 기법·소리·최종 출력까지 같은 값을 넘긴다."""
     from playwright.sync_api import sync_playwright
     C = CS.CH[ch]
     with sync_playwright() as pw:
         b = pw.chromium.launch(); pg = b.new_page(viewport={"width": C["w"], "height": C["h"]})
         # 11/19 대표 승인 "배경 무늬/모션 레이어는 간격 검사에서 제외하고, 앞의 글자·상자·로고·칩·버튼 사이 간격만": 관문 페이지는 배경 층(F.layerBG 로 그린 것)을 빼고 그린다.
         # 모션 렌더(html_motion)에만 있는 예외다 — 카드·표지(card_gate)·툰 관문은 이 깃발을 모른다. 실제 영상(_shoot)은 배경 층을 그린다.
-        pg.add_init_script(_spec_js(ch) + "window.__zsNoBG=1;"
+        pg.add_init_script(_SCRIPT_TRAP_JS + _spec_js(ch) + "window.__zsNoBG=1;"   # B-F01: SCRIPT 를 지웠다 다시 null 로 만들어도 남는 덫
                           # K-291: 쓴 글꼴을 모두 적는다(고정 요소 포함)
                           "(function(){const P=CanvasRenderingContext2D.prototype;['fillText','strokeText'].forEach(k=>{const o=P[k];P[k]=function(...a){try{(window.__zsFontUsed=window.__zsFontUsed||[]).push(this.font)}catch(e){}return o.apply(this,a)}})})();")
         pg.goto("file://" + os.path.abspath(html)); pg.wait_for_function("typeof window.seek === 'function'", timeout=15000)
         pg.evaluate("async () => { await (window.__zsFonts||Promise.resolve()); await document.fonts.ready }")
         src = open(html, encoding="utf-8").read(); frame = ".frame(" in src
-        문제, 칸 = 안전영역_검사(pg, 초, ch); 문제 += 균형_검사(pg, 초, ch); 문제 += 표지_검사(pg, 표지채널 or ch); 문제 += CTA_검사(pg, 초, ch); 문제 += 대본_검사(pg, 초, ch); 문제 += 엔진효과_검사(pg, 초, html); 문제 += 광고모션_검사(pg, 초, ch); 문제 += 자오선_판_검사(pg, 초); 문제 += UI프리셋_검사(pg, 초); b.close()
+        신원 = 대본_신원(html, pg, (맥락 or {}).get("신원"))   # B-F01·B-C02-F01: 한 번 정하고(앞 채널에서 정한 것도 이어받음) 모든 관문·최종 판정이 같은 값을 쓴다
+        _legacy_decl = pg.evaluate("() => window.ZS_LOOK === 'legacy'") is True
+        _jwok_rt = pg.evaluate("() => window.__zsJWOK === true") is True
+        문제, 칸 = 안전영역_검사(pg, 초, ch); 문제 += 균형_검사(pg, 초, ch); 문제 += 표지_검사(pg, 표지채널 or ch); 문제 += CTA_검사(pg, 초, ch); 문제 += 대본_검사(pg, 초, ch, html, 신원); 문제 += 엔진효과_검사(pg, 초, html, 신원); 문제 += 광고모션_검사(pg, 초, ch); 문제 += 자오선_판_검사(pg, 초); 문제 += UI프리셋_검사(pg, 초)
+        _신원2 = 대본_신원(html, pg, 신원)   # B-C02-F01: 관문들이 seek 한 뒤 다시 잰다 — 늦게 생긴 SCRIPT·새 id 도 놓치지 않음
+        if (_신원2["script"], _신원2["sid"]) != (신원["script"], 신원["sid"]):
+            문제.insert(0, f"[대본] 검사 도중 대본 근거가 바뀌었어요({'·'.join(신원['why']) or '없음'} → {'·'.join(_신원2['why'])}) — 처음 판정으로 잰 관문을 믿을 수 없어 막음(B-C02-F01)")
+            if _신원2["script"] and not _신원2["sid"]: 문제.insert(0, _신원_막음(_신원2, "관문"))
+        신원 = _신원2
+        _fx_rt = pg.evaluate(_FX_RT_JS)
+        if 맥락 is not None:
+            맥락["신원"] = 신원; 맥락["fx_rt"] = _fx_rt if isinstance(_fx_rt, list) else None
+        b.close()
     canvas = "<canvas" in src
     # 11/12 16:45 대표 "정월이 나오는거 너무 어색하고 별로" → 릴스·광고 영상에 실사 정월 누끼(characters/cut/)를 넣지 않는다(K-197)
     _src = open(html, encoding="utf-8").read() if os.path.exists(html) else ""
-    if "characters/cut/" in _src and "__zsJWOK" not in _src: 문제.insert(0, "영상에 실사 정월 누끼(characters/cut/) — 넣지 않아요(K-197). 글자·모션으로, 사람이 필요하면 그림 캐릭터로")
+    _is_script_reel = 신원["script"]   # B-F01/F04: 같은 판정으로 ZS_SAFE_OK 를 막는다
+    if _is_script_reel and _legacy_decl:   # B-F07
+        문제.insert(0, "[UI 룩] 대본 릴스의 window.ZS_LOOK='legacy' 자기 선언은 인정하지 않아요 — 신뢰 외부 승인 연결 없음(R01C). 승인된 UI 인터랙션 룩만")
+    # B-F06(K-197): 예외는 대본이 아닌 페이지가 실제로 window.__zsJWOK=true 를 세울 때만(주석·false 글자는 예외 아님). 대본 릴스는 예외 없음(R01C)
+    if "characters/cut/" in _src and not ((not _is_script_reel) and _jwok_rt): 문제.insert(0, "영상에 실사 정월 누끼(characters/cut/) — 넣지 않아요(K-197). 글자·모션으로, 사람이 필요하면 그림 캐릭터로")
     if canvas and not frame and "UIK.page(" not in _src: 문제.insert(0, "고정 요소 없음 — draw 끝에 F.frame(g) 를 부르세요(위 가운데 한 줄·AI 고지·주소, 글자는 brands/<id>.json)")
-    if 문제 and os.environ.get("ZS_SAFE_OK") != "1":
+    if 문제 and (_is_script_reel or os.environ.get("ZS_SAFE_OK") != "1"):
         raise SystemExit(f"[막음] 안전 영역·균형({ch}) — 글 칸 x {칸[0]}~{칸[2]}, y {칸[1]}~{칸[3]}:\n  " + "\n  ".join(문제[:200])
                          + "\n  (규격: pipeline/channel_specs.py. 가운데는 F.cx, 칸은 F.area())")
 
@@ -1343,14 +1585,18 @@ def _고정옵션(html, 초, ch):
     return o
 
 
-def render(html, 이름, 초=15.0, fps=30, ch="reel", 블러=1, 설계="reel"):
+def render(html, 이름, 초=15.0, fps=30, ch="reel", 블러=1, 설계="reel", 맥락=None):
     """ch 가 페이지를 짠 채널(설계, 기본 reel)과 다르고 비율이 같으면 channel_remap 으로 자동으로 옮긴다:
     관문은 설계 채널로 재고(옮기기는 기하 변환이라 글 칸 안이 보장된다), 고정 요소는 새 채널 자리에 다시 그린다."""
     import channel_remap as RM
     옮김 = ch != 설계 and RM.옮길수있나(설계, ch)
     if ch != 설계 and not 옮김:
         raise SystemExit(f"[막음] {설계} 로 짠 장면은 {ch}({CS.CH[ch]['w']}x{CS.CH[ch]['h']})로 자동으로 못 옮겨요 — 비율이 달라요. 이 채널용 장면을 따로 짜세요.")
-    금지_검사(html); 기법_검사(html, 이름); 안전영역_막기(html, 초, 설계 if 옮김 else ch, 표지채널=ch)
+    맥락 = {} if 맥락 is None else 맥락   # B-C02-F01: 이 작업의 신원 — 관문(브라우저)에서 정하고 기법·소리·최종 출력이 같은 값을 쓴다
+    금지_검사(html); 안전영역_막기(html, 초, 설계 if 옮김 else ch, 표지채널=ch, 맥락=맥락)
+    기법_검사(html, 이름, 신원=맥락.get("신원"), fx_rt=맥락.get("fx_rt"))   # 브라우저 신원을 정한 뒤에 기법 겹침을 잰다(runtime SCRIPT 도 ZS_FX_OK 로 못 줄임)
+    if 맥락.get("최종_무음") and (맥락.get("신원") or {}).get("script"):   # B-C03-F02: 최종 무음 출력 요청이면 대본 릴스 확인 즉시 촬영·인코딩 전에 멈춤(중간 영상 API 는 이 칸이 없어 그대로)
+        raise SystemExit("[막음] 대본 릴스는 소리 없이 만들지 않아요(K-070, B-C03-F02) — 렌더 관문이 대본 릴스로 정해 촬영·인코딩 전에 멈춤")
     if 옮김:
         M = RM.행렬(설계, ch)
         print(f"  {설계} → {ch} 자동 옮김: 배율 {M[0]:.3f}, 글 칸 {RM.글칸(설계)} → {RM.글칸(ch)}")
@@ -1455,20 +1701,36 @@ def main():
     초 = float(next((x.split("=")[1] for x in sys.argv if x.startswith("--초=")), 15))
     # 11/12 17:08 대표 "왜 자꾸 영상이 끊기냐": 30fps·블러 없이 큰 움직임이 한 프레임에 30px 넘게 뛰어 끊겨 보였다 → 기본 60fps + 모션 블러 2장
     fps = int(next((x.split("=")[1] for x in sys.argv if x.startswith("--fps=")), 60))
+    무음 = opt("소리", 브랜드().get("music", "fun")) == "없음"
+    맥락 = {"최종_무음": 무음}   # B-C02-F01/F02·B-C03-F02: 단일·다중 채널 모두 이 한 작업 신원과 최종 무음 요청을 기법·안전·소리·렌더에 넘긴다
+    if 무음:   # B-C02-F02: 최종 출력을 만들기 전에 막는다 — 소스·대본 표, 그다음 브라우저(덫·타임라인)로 잰 신원
+        맥락["신원"] = 대본_신원(a[0])
+        if not 맥락["신원"]["script"]:
+            맥락["신원"] = _신원_브라우저(a[0], 초, 설계, 맥락["신원"])
+        if 맥락["신원"]["script"]: raise SystemExit("[막음] 대본 릴스는 소리 없이 만들지 않아요(K-070, B-C02-F02) — 최종 출력을 만들기 전에 멈춤")
+
+    def _무음_뒤막기(p):   # 예비 방어(정상 경로는 render 가 촬영 전에 막음): 그래도 파일이 생겼으면 지우고 멈춤(옮기기·기록 전)
+        if 무음 and 맥락.get("신원", {}).get("script"):
+            try:
+                os.remove(p); _남음 = ""
+            except OSError as e:
+                _남음 = f" — 파일을 지우지 못했어요({type(e).__name__}): {p} 를 손으로 지우세요"
+            raise SystemExit("[막음] 대본 릴스는 소리 없이 만들지 않아요(K-070, B-C02-F02)" + (_남음 or " — 만든 파일을 지웠어요"))
     if len(chs) > 1:     # 채널 여럿: 이름 뒤에 _채널 을 붙여 하나씩 렌더하고 소리까지 붙인다
         for c in chs:
-            p, d = render(a[0], f"{a[1]}_{c}", 초, fps, c, 블러=int(opt("블러", "2")), 설계=설계)
-            if opt("소리", 브랜드().get("music", "fun")) != "없음": 소리붙이기(p, d, a[0], opt("소리", 브랜드().get("music", "fun")), a[1], 음악파일=opt("음악"))
+            p, d = render(a[0], f"{a[1]}_{c}", 초, fps, c, 블러=int(opt("블러", "2")), 설계=설계, 맥락=맥락)
+            _무음_뒤막기(p)
+            if not 무음: 소리붙이기(p, d, a[0], opt("소리", 브랜드().get("music", "fun")), a[1], 음악파일=opt("음악"), 신원=맥락.get("신원"))
             print(f"[{c}] {p}")
-        기법_검사(a[0], a[1], 기록=True); return 0
-    p, d = render(a[0], a[1], 초, fps, chs[0], 블러=int(opt("블러", "2")), 설계=설계)
-    기법_검사(a[0], a[1], 기록=True)
+        기법_검사(a[0], a[1], 기록=True, 신원=맥락.get("신원"), fx_rt=맥락.get("fx_rt")); return 0
+    p, d = render(a[0], a[1], 초, fps, chs[0], 블러=int(opt("블러", "2")), 설계=설계, 맥락=맥락)
+    _무음_뒤막기(p)
+    기법_검사(a[0], a[1], 기록=True, 신원=맥락.get("신원"), fx_rt=맥락.get("fx_rt"))
     if opt("출력"):
         os.makedirs(os.path.dirname(os.path.abspath(opt("출력"))), exist_ok=True); shutil.move(p, opt("출력")); p = opt("출력")
-    if opt("소리", 브랜드().get("music", "fun")) != "없음":
-        mi = 소리붙이기(p, d, a[0], opt("소리", 브랜드().get("music", "fun")), a[1], 음악파일=opt("음악")); print(f"  음악: {mi['style']} {mi['bpm']}bpm {mi['key']} + 효과음 · 마스터 {mi['마스터']['LUFS']} LUFS / TP {mi['마스터']['TP']}")
+    if not 무음:
+        mi = 소리붙이기(p, d, a[0], opt("소리", 브랜드().get("music", "fun")), a[1], 음악파일=opt("음악"), 신원=맥락.get("신원")); print(f"  음악: {mi['style']} {mi['bpm']}bpm {mi['key']} + 효과음 · 마스터 {mi['마스터']['LUFS']} LUFS / TP {mi['마스터']['TP']}")
     else:
-        if "window.SCRIPT" in open(a[0], encoding="utf-8").read(): raise SystemExit("[막음] 대본 릴스는 소리 없이 만들지 않아요(K-070)")
         print("  [주의] 소리 없음 — 릴스·클립·광고로 내보내지 않는다(K-070)")
     print(f"  {p} · {d:.1f}초 · {fps}fps · {CH['w']}x{CH['h']}")
     return 0
