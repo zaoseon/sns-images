@@ -9,6 +9,14 @@
 (function(){const FX=typeof window!=='undefined'&&window.FXK;if(!FX||FX.UIK)return;
 const cl=FX.cl,mix=FX.mix,E=q=>FX.uiEase(cl(q));
 const UIK=FX.UIK={};
+// ── 표지 사진(대표 2026-12-08 CT ZAOSEON_REEL_COVER_WIRE): 페이지(ui_reel·script_reel)가 coverLoad(dataURL) 로 읽어 두면 표지 구간에만 풀블리드 + 하단 그라데이션.
+//  사진이 없으면 아무것도 안 그림 = 지금처럼 다크 단색. 관문 페이지(__zsNoBG)의 간격·균형 검사는 배경 층처럼 사진을 빼고 글만 재고,
+//  자오선 판 검사(html_motion 자오선_판_검사)는 __zsShowCover 를 켜고 사진째 잰다(표지 구간 = window.ZS_COVER.끝 까지만 예외).
+UIK.coverLoad=src=>{if(!src)return null;return window.__zsCover=new Promise(r=>{const i=new Image();i.onload=i.onerror=()=>r(i);window.__zsCoverImg=i;i.src=src})};
+UIK.coverPhoto=(g,tint)=>{const im=window.__zsCoverImg;if(!im||!im.naturalWidth||(window.__zsNoBG&&!window.__zsShowCover))return false;
+ const s=Math.max(1080/im.naturalWidth,1920/im.naturalHeight),w=im.naturalWidth*s,h=im.naturalHeight*s,c=String(tint||'#0D0D10').slice(0,7);
+ g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.drawImage(im,(1080-w)/2,(1920-h)/2,w,h);
+ const gr=g.createLinearGradient(0,420,0,1920);gr.addColorStop(0,c+'00');gr.addColorStop(.2,c+'A6');gr.addColorStop(.55,c+'E0');gr.addColorStop(1,c+'F5');g.fillStyle=gr;g.fillRect(0,420,1080,1500);g.restore();return true};   /* 하단 그라데이션: 글 칸(390~1425) 아래쪽부터 짙게 — 흰 글자가 사진 위에서 읽히게 */
 // ── 팔레트: 브랜드 reel_rules.UI팔레트(없으면 기본 딥 다크 + 에메랄드) ──
 UIK.pal=()=>{const R=(FX.BRAND&&FX.BRAND.reel_rules)||{},U=R.UI팔레트||{};
  const P_=Object.assign({배경:['#0D0D10','#1D1D1F'],글:'#FFFFFF',강조:'#10B981',강조누름:'#0E9F6E',강조위글:'#0D0D10',흰칩:'#FFFFFF',흰칩글:'#0D0D10',탭바탕:'#134E3A',탭글:'#FFFFFF'},U,((window.ZS_PALETTE||{}).역할색)||{});
@@ -361,7 +369,7 @@ UIK.layoutPage=(L,D,{canvas='cv'}={})=>{const g=document.getElementById(canvas).
   g.clip();FX.mark(s.trn);return true};
  const thOf=t=>{if(t<L.cover.t[1])return TH.length>1?1:0;const j=SC.findIndex(q=>t>=q.t[0]&&t<q.t[1]);return j<0?0:j%TH.length};   // 표지 = 반전 판, 장면 = 기본/반전 번갈이, 끝 장면 = 기본 판
  function draw(t){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;
-  const s=SC.find(q=>t>=q.t[0]&&t<q.t[1]);setTh(thOf(t));g.fillStyle=pal.배경;g.fillRect(0,0,1080,1920);/* 바탕은 장면 첫 프레임에 새 판 색으로 바로 바뀜(전환 효과는 글·카드·칩에만 — 두 판 색이 섞인 띠는 K-291 관문이 막음) */
+  const s=SC.find(q=>t>=q.t[0]&&t<q.t[1]);setTh(thOf(t));g.fillStyle=pal.배경;g.fillRect(0,0,1080,1920);if(t<L.cover.t[1])UIK.coverPhoto(g,(U.배경||['#0D0D10'])[0]);/* 표지 사진(있을 때만) · 바탕은 장면 첫 프레임에 새 판 색으로 바로 바뀜(전환 효과는 글·카드·칩에만 — 두 판 색이 섞인 띠는 K-291 관문이 막음) */
   const z=zoomAt(s,t);g.save();if(z>1.0001){g.translate(ZC[0],ZC[1]);g.scale(z,z);g.translate(-ZC[0],-ZC[1]);FX.mark('켄번즈')}
   if(t<L.cover.t[1]){const H=L.cover;[[H.hook,'글'],[H.sub,'부']].forEach(([b,ck])=>{if(b)lines(b,b.y,CW[0],cw,ck).forEach(LN)});FX.mark('훅직격')}   // 표지: 첫 프레임부터 그대로(K-325)
    else if(s){const fu=(t-s.t[0])/FLY;if(fu<1&&s.card){const fc=[(s.card.x0+s.card.x1)/2,(s.card.y0+s.card.y1)/2],z2=mix(FLYZ,1,E(fu));g.save();g.translate(fc[0],fc[1]);g.scale(z2,z2);g.translate(-fc[0],-fc[1]);sceneDraw(s,t);g.restore();FX.mark('카메라줌')}else sceneDraw(s,t)}   /* 전환 카메라 플라이인(대표 승인: 전환 0.28초만 1.03 넘게, 안착 뒤엔 조판 그대로) */

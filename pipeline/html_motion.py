@@ -1441,6 +1441,7 @@ def 자오선_판_검사(pg, 초, 간격=0.5):
     if fail: bad.setdefault("글꼴 못 읽음", []).append((0, f"motion_fx 가 글꼴 파일을 못 읽었어요(기본 글꼴로 바뀜): {fail[:3]} — motion_fx.js 옆 fonts/ 폴더 경로를 확인"))
     # 대표 2026-12-08(CT ZAOSEON_REEL_COVER '표지만 연다'): 표지 구간(window.ZS_COVER)만 실사 사진 풀블리드 + 하단 그라데이션 허용 — 본문은 아래 단색 검사 그대로
     표지끝 = 0.0; CE = R.get("표지_예외") or {}; _cov = pg.evaluate("window.ZS_COVER||null")
+    pg.evaluate("window.__zsShowCover=1")         # 간격·균형 관문은 표지 사진을 빼고 재지만(배경 층과 같음) 이 검사는 사진째 잰다
     if CE.get("켬") and isinstance(_cov, dict):
         _e = float(_cov.get("끝") or 0)
         if _e > CE["표지_최대초"]:
@@ -1470,6 +1471,7 @@ def 자오선_판_검사(pg, 초, 간격=0.5):
             bad.setdefault("배경색", []).append((t, f"배경 #{''.join('%02X' % int(v) for v in top_)} — 자오선 릴스 배경은 " + " · ".join(f"{k} {v}" for k, v in R["배경만"].items()) + " 단색만"))
         elif np.abs(top_ - bot_).max() > 8:
             bad.setdefault("배경 그라데이션", []).append((t, f"배경 위 #{''.join('%02X' % int(v) for v in top_)} ↔ 아래 #{''.join('%02X' % int(v) for v in bot_)} — 그라데이션 금지, 단색 컷"))
+    pg.evaluate("window.__zsShowCover=0")
     out = []
     for k, v in bad.items():
         out.append(f"[자오선 판 · {k}] {v[0][0]:.2f}초 등 {len(v)}곳 — {v[0][1]} (K-291)")

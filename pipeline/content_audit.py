@@ -122,7 +122,53 @@ def card45(path):
     기록이 없거나 그린 뒤 바뀌었거나 상자가 안전 영역 밖이면 막음(검사기 통과 없으면 발행 금지)."""
     sys.path.insert(0, HERE); import safe_zone_check as SZ
     막음 = SZ.check_image(path, "insta_card_45")
-    return 막음 + _faint(path), []
+    return 막음 + _card45_render(path) + _faint(path), []
+
+def bom_label_hits(text, style, L, where="라벨"):
+    """B.O.M. 지정 라벨 박스(값 rules_master bom.render.라벨 — 설계서 Stage 2·§L-10): 명사형 한 줄 · 20자 이내 · 순백 · 검정 1px · Paperlogy 400 22~24px."""
+    import re as _re
+    bad = []; t = "" if text is None else str(text)
+    if not t.strip(): bad.append(f"BOM-LABEL {where} 글 없음")
+    if L["한_줄"] and "\n" in t: bad.append(f"BOM-LABEL {where} 두 줄 — 한 줄만")
+    if len(t.strip()) > L["최대_글자"]: bad.append(f"BOM-LABEL {where} {len(t.strip())}자 > {L['최대_글자']}자")
+    if _re.search(L["명사형_끝_금지"], t.strip()): bad.append(f"BOM-LABEL {where} '{t.strip()[:20]}' — 명사형 한 줄(문장 끝맺음 금지)")
+    st = style or {}
+    if not st: return bad + [f"BOM-LABEL {where} 모양 기록(style: bg·border·font·weight·size_px) 없음 — 규격을 잴 수 없음"]
+    hx = lambda v: (_re.search(r"#([0-9A-Fa-f]{6})\b", str(v or "")) or [None, None])[1]
+    if (hx(st.get("bg")) or "").upper() != L["바탕"].lstrip("#").upper(): bad.append(f"BOM-LABEL {where} 바탕 '{st.get('bg')}' — 순백 {L['바탕']}")
+    bd = str(st.get("border") or ""); px = _re.search(r"(\d+(?:\.\d+)?)\s*px", bd); c = hx(bd)
+    if not px or float(px.group(1)) != L["테두리_px"] or not c or max(int(c[i:i + 2], 16) for i in (0, 2, 4)) > L["테두리_검정_최대채널"]:
+        bad.append(f"BOM-LABEL {where} 테두리 '{bd}' — 검정 {L['테두리_px']}px")
+    if L["글꼴"].lower() not in str(st.get("font") or "").lower(): bad.append(f"BOM-LABEL {where} 글꼴 '{st.get('font')}' — {L['글꼴']}")
+    if str(st.get("weight")) != str(L["굵기"]): bad.append(f"BOM-LABEL {where} 굵기 '{st.get('weight')}' — {L['굵기']}")
+    try: sz = float(st.get("size_px"))
+    except (TypeError, ValueError): sz = None
+    if sz is None or not L["크기_px"][0] <= sz <= L["크기_px"][1]: bad.append(f"BOM-LABEL {where} 글자 {st.get('size_px')}px — {L['크기_px'][0]}~{L['크기_px'][1]}px")
+    return bad
+
+def _card45_render(path):
+    """B.O.M. 렌더 관문 편입(CT 2026-12-08 ZAOSEON_REEL_COVER_WIRE ④, 값 rules_master bom.render) — Safe Zone 기록(<그림>.layout.json)을 같이 읽어
+    ① kind '라벨' 상자마다 B.O.M. 지정 라벨 규격(bom.render.라벨: 명사형 한 줄·20자·순백·검정 1px·Paperlogy 400 22~24px·한 장 3개까지)
+    ② 같은 이름 영상이 옆에 있거나 기록에 motion:true 면 첫 화면 완성 시각(첫화면_완성초 ≤ 0.3초, 등장 모션 금지)을 잰다. 기록이 없으면 SZ 가 이미 막는다."""
+    rp = path + ".layout.json"
+    if not os.path.exists(rp): return []
+    try:
+        sys.path.insert(0, HERE); import zaoseon_visual as ZV, rules_master as RM
+        RR = RM.section("bom")["render"]; rec = json.load(open(rp, encoding="utf-8"))
+    except Exception as e:
+        return [f"B.O.M. 렌더 관문을 못 돌려요({type(e).__name__}: {e}) — 건너뛰지 않고 막음"]
+    bad = []; LB = [bx for bx in rec.get("boxes") or [] if bx.get("kind") == "라벨"]
+    if len(LB) > RR["라벨"]["장당_최대"]: bad.append(f"BOM-LABEL 라벨 상자 {len(LB)}개 — 한 장 {RR['라벨']['장당_최대']}개까지")
+    for bx in LB:
+        bad += bom_label_hits(bx.get("text"), bx.get("style"), RR["라벨"], where=f"라벨 상자 '{bx.get('name', '?')}'")
+    stem = os.path.splitext(path)[0]; vid = [stem + e for e in (".mp4", ".webm", ".mov") if os.path.exists(stem + e)]
+    if vid or rec.get("motion"):
+        t = rec.get("첫화면_완성초"); mx = RR["첫화면_완성초_최대"]; em = rec.get("첫화면_모션")
+        if t is None: bad.append(f"BOM-FIRST 모션 카드({os.path.basename(vid[0]) if vid else 'motion'})인데 기록에 '첫화면_완성초' 없음 — 첫 {mx}초 완성 화면을 증명")
+        elif float(t) > mx: bad.append(f"BOM-FIRST 첫 화면 완성 {float(t):.2f}초 > {mx}초")
+        if isinstance(em, str) and __import__("re").search(ZV.conf()["모션"]["첫화면_등장모션"], em, __import__("re").I):
+            bad.append(f"BOM-FIRST 첫 화면 '{em[:24]}' = 등장 모션 — 첫 {mx}초는 완성 화면")
+    return bad
 
 def thumb(path):
     막음, 경고 = [], []; C = CS.CH["naver_blog_thumb"]; im = Image.open(path).convert("RGB"); W, H = im.size
@@ -170,6 +216,8 @@ def main():
         _fn = fn; fn = lambda p: tuple(x + y for x, y in zip(_fn(p), CB.check(p, kind, brand)))
     _b = (brand or "").strip().lower()   # Safe Zone 강제 편입(CT 2026-12-08 §M ⑤): 자오선·B.O.M. 그림 카드는 4:5 Safe Zone 검사기로만 — carousel 로 빠져나가지 못함
     _must = {"zaoseon": "card45z", "zs": "card45z", "자오선": "card45z", "bom": "card45", "b.o.m.": "card45"}.get(_b)
+    if _b in ("bom", "b.o.m.") and kind == "video":   # B.O.M. 렌더 관문 편입(CT 2026-12-08 ④): 모션 카드도 card45 로만 — 첫 0.3초·라벨·Safe Zone 을 건너뛰지 못함
+        print("[막음] bom 모션 카드는 content_audit card45 <포스터 그림>(같은 이름 영상 옆에) 로만 잰다 — video 로는 Safe Zone·라벨·첫 0.3초 기록 검사를 건너뜀"); return 1
     if _must and kind in ("carousel", "card45", "card45z") and kind != _must:
         print(f"[막음] {_b} 그림 카드는 content_audit {_must} 로만 잰다(지금 '{kind}') — Safe Zone 기록 검사를 건너뛸 수 없음"); return 1
     if kind == "carousel" and len(paths) < 7 and len(files) == 1 and os.path.isdir(files[0]): print(f"[막음] {files[0]}: 카드 {len(paths)}장 — 캐러셀은 최소 7장(R58)"); 막힘 += 1
