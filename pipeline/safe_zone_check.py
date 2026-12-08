@@ -10,10 +10,10 @@
 
 렌더 창이 하는 일(3줄):
     import safe_zone_check as SZ                               # sys.path 에 kcos-motion/tools
-    SZ.write_layout(png, "insta_card_45", [{"name": "제목", "kind": "핵심카피", "box": [x0, y0, x1, y1]}, ...])
+    SZ.write_layout(png, "zaoseon_card_45", [{"name": "제목", "kind": "핵심카피", "box": [x0, y0, x1, y1]}, ...])   # B.O.M. 은 "insta_card_45"
     → <그림>.layout.json 이 생기고, 발행 관문(content_audit card45 → bundle audit)이 그것을 다시 잰다.
 
-상자 종류(kind): 로고 · 핵심카피 · 글 · 단추 → 안전 영역 안이어야 함(막음).
+상자 종류(kind): 로고 · 핵심카피 · 글 · 단추 · 라벨 → 안전 영역 안이어야 함(막음).
                  사진 · 배경 → 가장자리까지 가도 됨(풀블리드 허용, 재지 않음).
 옆 파일이 없거나, 그림 SHA 가 다르거나(그린 뒤 바뀜), 크기가 채널과 다르면 막음.
 
@@ -32,7 +32,7 @@ for _p in (os.environ.get("ZS_SPECS"), os.path.join(ROOT, "specs"), HERE):   # H
         break
 import channel_specs as CS  # noqa: E402
 
-INSIDE = ("로고", "핵심카피", "글", "단추")
+INSIDE = ("로고", "핵심카피", "글", "단추", "라벨")
 FREE = ("사진", "배경")
 SUFFIX = ".layout.json"
 
