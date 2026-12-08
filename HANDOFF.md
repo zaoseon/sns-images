@@ -231,6 +231,7 @@ README "2주마다 하는 일" 그대로. 요점만:
 3. 이미지 몇 장을 직접 열어 확인 (글자 잘림, 한자 깨짐)
 4. commit, push, 공개 주소가 200으로 열리는지 curl로 확인
 5. Metricool `createScheduledPost`: 인스타와 스레드를 **따로** 예약 (캡션이 다르다)
+   - **R01C-2F 송신 안전잠금(효력: 2E 대표 결정 ⑧ 2 공통 대장 폴더 · 3 HMAC 키 · 4 소유자 서명 키 등록이 끝난 날부터. 그 전에는 아래 옛 순서 그대로)**: 게시물마다 `python pipeline/send_lock.py begin <bundle.json> --channel <채널> --account <계정>` → `check <송신표>`(종료 0) → `url <송신표> <넘길 공개 주소…>`(종료 0, 공개 주소 바이트 = 송신표 바이트) → 그 주소로만 `createScheduledPost` 한 번 → `finish <송신표> --result sent --platform-id <예약 id>`(못 만들었다고 확정된 응답은 `not_sent`, 끊김·시간 초과는 `unknown` — 다시 보내지 않고 `kcos-motion tools/send_resolve.py`). 하나라도 막히면 보내지 않는다. 판정·대장은 kcos-motion `tools/publish_send.py`(R01C-2E).
    - 인스타: `media`에 이미지 주소, `instagramData: {"type":"POST","isAiGenerated":false}`
    - 스레드: `threadsData: {}`, 이어쓰기는 `descendants`
    - 주간 기운: 인스타 9장 슬라이드, 스레드 3개 이어쓰기 (render.week_texts 사용)

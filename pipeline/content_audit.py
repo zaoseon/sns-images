@@ -9,6 +9,7 @@
   python3 tools/content_audit.py carousel 폴더또는카드.jpg [...]        # 인스타 캐러셀 1080x1440
   python3 tools/content_audit.py thumb 파일.jpg [...]                   # 네이버 대표 이미지 1200x720
   python3 tools/content_audit.py body 파일.jpg [...]                    # 네이버 본문 이미지(1280 폭, 모바일)
+  python3 tools/content_audit.py card45 폴더또는카드.png [...]          # 4:5 카드 1080x1350(B.O.M.·자오선) — <그림>.layout.json Safe Zone 기록 필수(§L-7)
   --경고도   경고(참고)까지 실패로 센다.
   --brand <브랜드>   브랜드 추가 검사(tools/content_audit_brand.py: 여백 밖·잘림·휴대폰 글자 크기, 공통 해석기 값). 인스타툰·BB는 이것을 붙여 쓴다.   종료 코드: 막음 있으면 1.
 채널 규격 위치: ZS_SPECS=<channel_specs.py 가 있는 폴더> (없으면 이 저장소 specs/ → sns-images pipeline/)."""
@@ -105,6 +106,13 @@ def carousel(path, toon=False):
         except ValueError as e: 막음.append("장면 균형: " + str(e).split(" runs=")[0] + " " + str(e).split(" runs=")[-1][:90])
     막음 += _faint(path); return 막음, 경고
 
+def card45(path):
+    """4:5 카드(B.O.M.·자오선, channel_specs insta_card_45). 백로그 §L-7: 렌더 창이 남긴 Safe Zone 기록을 공통 검사기로 다시 잰다 —
+    기록이 없거나 그린 뒤 바뀌었거나 상자가 안전 영역 밖이면 막음(검사기 통과 없으면 발행 금지)."""
+    sys.path.insert(0, HERE); import safe_zone_check as SZ
+    막음 = SZ.check_image(path, "insta_card_45")
+    return 막음 + _faint(path), []
+
 def thumb(path):
     막음, 경고 = [], []; C = CS.CH["naver_blog_thumb"]; im = Image.open(path).convert("RGB"); W, H = im.size
     if (W, H) != (C["w"], C["h"]): 막음.append(f"크기 {W}x{H} — {C['w']}x{C['h']} 이어야 함")
@@ -140,7 +148,7 @@ def main():
         try:
             sys.path.insert(0, os.path.dirname(HERE)); from specs.brand_layout import brand_json; toon_ = bool(brand_json(sys.argv[sys.argv.index("--brand") + 1]).get("toon_fonts"))
         except Exception: toon_ = False
-    fn = {"video": lambda p: video(p, ch), "carousel": (lambda p: carousel(p, toon_)), "thumb": thumb, "body": body}[kind]
+    fn = {"video": lambda p: video(p, ch), "carousel": (lambda p: carousel(p, toon_)), "thumb": thumb, "body": body, "card45": card45}[kind]
     경고도 = "--경고도" in sys.argv; 막힘 = 0
     brand = sys.argv[sys.argv.index("--brand") + 1] if "--brand" in sys.argv else None
     if brand:

@@ -141,7 +141,16 @@ CH["meta_ad_story"] = dict(
            ("본문·그림", 60, 720, 1020, 1330, "정월 또는 판정 화면"), ("버튼·마무리", 60, 1350, 1020, 1460, "알약 단추 한 줄"),
            ("하단 고정", 60, 1480, 1020, 1530, "AI 고지 한 줄(정월 캐릭터가 나올 때만)")],
     fonts=dict(title="페이퍼로지 76~96px", body="프리텐다드 44~52px", label="32px 이상"), cover="", cta="알약 단추", body="")
-for _k in ("insta_carousel", "site_blog_thumb", "naver_cta_banner", "naver_cta_banner6", "meta_ad_feed"):
+# 12-08 대표 지적(규칙 백로그 rules-backlog-2026-12.md §L-6·§L-7, fileId 1O9Aa0lTvz7JOzKOrkqb0o0UKC_4I4QNE):
+# B.O.M.·자오선 4:5 카드(캐러셀·그리드)는 렌더 창이 자체 수치를 쓰지 않고 이 칸 하나를 읽는다 — 검사 tools/safe_zone_check.py.
+# 값 출처: 상 150·하 160px = 백로그 §L-6 '인스타 상하 안전 여백' / 좌우 72px = 12-02 「인스타그램 상위 큐레이션 계정들 조사 분석」
+# (docId 1R1K9z1ZC9Q65nEetWZ77N6FAa4qymIKvR9g6TPCwfSI, 사본 1xoEkwc1fcZTC-XTYxmtM_poDNmJ4JJYJ Part 2 §4 '좌우 마진 최소 72px'). 새 수치 없음.
+CH["insta_card_45"] = dict(
+    name="인스타 4:5 카드(B.O.M.·자오선 캐러셀·그리드)", w=1080, h=1350, ratio="4:5", length="B.O.M. 8~9장(rules_master bom.format) · 자오선 그리드 6~7장(rules_master zaoseon_grid)",
+    conf="백로그 §L-6(상 150·하 160, 대표 12-08 확정) + 12-02 문서(좌우 72). 우리 계정 캡처 실측 전",
+    ui=dict(top=150, bottom=160, right=0), safe=(72, 150, 1008, 1190), align="left",
+    zones=[], fonts=dict(title="rules_master bom.format / zaoseon_grid 값", body="", label=""), cover="", cta="", body="")
+for _k in ("insta_carousel", "site_blog_thumb", "naver_cta_banner", "naver_cta_banner6", "meta_ad_feed", "insta_card_45"):
     _a, _b, _c, _d = CH[_k]["safe"]; _w, _h = CH[_k]["w"], CH[_k]["h"]
     CH[_k].setdefault("deadzone", [("band", (0, 0, _w, _b), "가장자리 여백"), ("band", (0, _d, _w, _h), "가장자리 여백"),
                                    ("band", (0, 0, _a, _h), "가장자리 여백"), ("band", (_c, 0, _w, _h), "가장자리 여백")])

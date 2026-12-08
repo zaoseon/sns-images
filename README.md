@@ -18,6 +18,7 @@ Metricool(브랜드 id 7114921, zaoseon@gmail.com)이 이 저장소의 공개 �
 3. `python3 pipeline/render.py content/YYYY-wNN.json` 으로 이미지를 만든다.
 4. 이미지를 확인하고 commit, push 한다.
 5. Metricool `createScheduledPost` 로 인스타, 스레드를 각각 예약한다.
+   - R01C-2F 송신 안전잠금이 켜진 뒤(HANDOFF 4절 5번 효력 조건)에는 `pipeline/send_lock.py` begin → check → url → 예약 → finish 순서로만 보낸다.
    - 이미지 주소: `https://raw.githubusercontent.com/zaoseon/sns-images/main/<폴더>/<파일>`
    - 주간 기운: 인스타는 9장 슬라이드, 스레드는 글 3개 이어쓰기(descendants)
 6. `getScheduledPosts` 로 건수를 확인하고, 아래 기록 표에 한 줄 추가한다.
