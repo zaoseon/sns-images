@@ -6,6 +6,11 @@
   "비비드 그린": "젊고 에너지 있음",
   "딥그린": "고급스럽고 클래식"
  },
+ "자오선_검정": {
+  "값": "#111111",
+  "폐기": ["#1A1817"],
+  "근거": "대표 2026-12-08 OWNER_DECISION_ZAOSEON_BLACK_CANON_20261208.md — 자오선 검정 정본은 이 칸 하나. rules_master zaoseon_grid·brands/zaoseon.json·palettes_branding_roles.json 은 이 값과 같은지 시험(tests/test_kcos_gate.py U_ZaoseonBlackCanon)으로 잠금. 렌더 코드는 이 칸을 읽는다(손으로 RGB 적지 않음)."
+ },
  "핑크 메모": "핑크라고 무조건 귀엽고 여성스러운 게 아니다. 채도·명도와 함께 쓰는 색에 따라 대담하거나 힙해진다.",
  "palettes": [
   {

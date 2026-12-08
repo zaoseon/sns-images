@@ -7,7 +7,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FD = os.path.join(HERE, "fonts") + "/"
 CUT = os.path.join(HERE, "..", "characters", "cut") + "/"
 W, H = 1080, 1350
-BG = (26, 24, 23)
+# 배경 검정은 정본(assets/palettes/color_combos.json '자오선_검정', 대표 2026-12-08 K-392)에서 읽는다 — 손으로 RGB 적지 않음
+def _canon_black():
+    import json
+    h = json.load(open(os.path.join(HERE, "..", "assets", "palettes", "color_combos.json"), encoding="utf-8"))["자오선_검정"]["값"].lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+BG = _canon_black()
 WHITE, DIMW, GRAY = (255, 255, 255), (205, 200, 195), (150, 146, 142)
 BLACK_F, SEMI_F, MED_F, SER_F = FD + "PRETENDARD-BLACK.OTF", FD + "PRETENDARD-SEMIBOLD.OTF", FD + "PRETENDARD-MEDIUM.OTF", FD + "serif.otf"
 # 한자: Pretendard에 한자가 없어 고딕 한자 글꼴로 채운다(샘플 이미지에서도 시스템 고딕이 한자를 채움). 없으면 명조
