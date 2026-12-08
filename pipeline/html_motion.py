@@ -1439,6 +1439,18 @@ def 자오선_판_검사(pg, 초, 간격=0.5):
             if _th.get("배경") and _th["배경"][0].upper() in [c.upper() for c in _pal.get("색", [])]: okbg["팔레트 %s 판%d" % (_pal["번호"], _k)] = hx(_th["배경"][0])
     bad = {}; fail = pg.evaluate("window.__zsFontFail||[]")
     if fail: bad.setdefault("글꼴 못 읽음", []).append((0, f"motion_fx 가 글꼴 파일을 못 읽었어요(기본 글꼴로 바뀜): {fail[:3]} — motion_fx.js 옆 fonts/ 폴더 경로를 확인"))
+    # 대표 2026-12-08(CT ZAOSEON_REEL_COVER '표지만 연다'): 표지 구간(window.ZS_COVER)만 실사 사진 풀블리드 + 하단 그라데이션 허용 — 본문은 아래 단색 검사 그대로
+    표지끝 = 0.0; CE = R.get("표지_예외") or {}; _cov = pg.evaluate("window.ZS_COVER||null")
+    if CE.get("켬") and isinstance(_cov, dict):
+        _e = float(_cov.get("끝") or 0)
+        if _e > CE["표지_최대초"]:
+            bad.setdefault("표지 구간", []).append((0, f"표지 구간 {_e:.2f}초 > {CE['표지_최대초']}초 — 표지 밖 장면은 사진 예외 없음"))
+        elif not _cov.get("사진"):
+            pass                                   # 사진 없는 표지는 예외 없이 단색 검사
+        elif int(_cov.get("줄") or 0) > CE["줄_최대"] or int(_cov.get("줄") or 0) < 1:
+            bad.setdefault("표지 글", []).append((0, f"표지 글 {_cov.get('줄')}줄 — 하단 그라데이션 위 1~{CE['줄_최대']}줄"))
+        else:
+            표지끝 = _e
     n = int(초 / 간격)
     for i in range(n + 1):
         t = min(i * 간격, 초 - 0.01)
@@ -1448,6 +1460,7 @@ def 자오선_판_검사(pg, 초, 간격=0.5):
             if fams and fam not in fams: bad.setdefault("글꼴 " + fam, []).append((t, f"'{f}' — 자오선 릴스는 {'/'.join(sorted(fams))}(페이퍼로지)만"))
             elif not pg.evaluate("f => document.fonts.check(f)", f): bad.setdefault("글꼴 안 읽힘 " + f, []).append((t, f"'{f}' 굵기 파일이 안 읽혀 기본 글꼴로 그려짐"))
         if not okbg: continue
+        if t < 표지끝: continue                    # 표지(사진 풀블리드·하단 그라데이션) — 배경색·그라데이션 검사 예외
         if any(x <= t < x + d for x, d in pg.evaluate("window.__zsPatternFlash||[]")): continue   # 대표 2026-11-28: 반전·경고 1컷 무늬(0.2초 이하)는 단색 예외
         a = np.asarray(Image.open(io.BytesIO(pg.screenshot())).convert("RGB")).astype(int); H = a.shape[0]
         top_ = np.median(np.concatenate([a[H // 8:H * 3 // 8, :24].reshape(-1, 3), a[H // 8:H * 3 // 8, -24:].reshape(-1, 3)]), 0)
