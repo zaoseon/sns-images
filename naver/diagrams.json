@@ -486,5 +486,11 @@
  "naver_z99_l3.jpg": "ladder",
  "naver_z99_l3f.jpg": "ladder",
  "naver_zs10_g5.jpg": "compass",
- "naver_zs10_k5.jpg": "calendar"
+ "naver_zs10_k5.jpg": "calendar",
+ "zs_dongji2026_s1.jpg": "calendar",
+ "zs_dongji2026_s1f.jpg": "calendar",
+ "zs_dongji2026_s2.jpg": "wheel",
+ "zs_dongji2026_s2f.jpg": "wheel",
+ "zs_dongji2026_s3.jpg": "checklist",
+ "zs_dongji2026_s3f.jpg": "checklist"
 }

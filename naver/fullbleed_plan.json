@@ -3296,5 +3296,22 @@
    "old": "naver_z121_t2.jpg",
    "new": "naver_z121_t2f.jpg"
   }
+ ],
+ "n122": [
+  {
+   "pos": 1,
+   "old": "zs_dongji2026_s1.jpg",
+   "new": "zs_dongji2026_s1f.jpg"
+  },
+  {
+   "pos": 2,
+   "old": "zs_dongji2026_s2.jpg",
+   "new": "zs_dongji2026_s2f.jpg"
+  },
+  {
+   "pos": 3,
+   "old": "zs_dongji2026_s3.jpg",
+   "new": "zs_dongji2026_s3f.jpg"
+  }
  ]
 }
