@@ -168,6 +168,10 @@ def main():
         for f in files: paths += sorted(glob.glob(os.path.join(f, "*.jp*g")) + glob.glob(os.path.join(f, "*.png"))) if os.path.isdir(f) else [f]
         sys.path.insert(0, HERE); import content_audit_brand as CB
         _fn = fn; fn = lambda p: tuple(x + y for x, y in zip(_fn(p), CB.check(p, kind, brand)))
+    _b = (brand or "").strip().lower()   # Safe Zone 강제 편입(CT 2026-12-08 §M ⑤): 자오선·B.O.M. 그림 카드는 4:5 Safe Zone 검사기로만 — carousel 로 빠져나가지 못함
+    _must = {"zaoseon": "card45z", "zs": "card45z", "자오선": "card45z", "bom": "card45", "b.o.m.": "card45"}.get(_b)
+    if _must and kind in ("carousel", "card45", "card45z") and kind != _must:
+        print(f"[막음] {_b} 그림 카드는 content_audit {_must} 로만 잰다(지금 '{kind}') — Safe Zone 기록 검사를 건너뛸 수 없음"); return 1
     if kind == "carousel" and len(paths) < 7 and len(files) == 1 and os.path.isdir(files[0]): print(f"[막음] {files[0]}: 카드 {len(paths)}장 — 캐러셀은 최소 7장(R58)"); 막힘 += 1
     for p in paths:
         m, w = fn(p); name = os.path.relpath(p)

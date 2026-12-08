@@ -155,11 +155,14 @@ CH["zaoseon_card_45"] = dict(  # 자오선 카드뉴스·그리드 — §L-6 상
     conf="백로그 §L-6(상 150·하 160) + 12-02 문서(좌우 72). 헤더 10%는 장식 없는 여백, 코너 라벨은 텍스트 컨테이너 안(대표 12-08). 우리 계정 캡처 실측 전",
     ui=dict(top=150, bottom=160, right=0), safe=(72, 150, 1008, 1190), align="left",
     zones=[], fonts=dict(title="rules_master zaoseon_grid 값", body="", label=""), cover="", cta="", body="")
+# 자오선 9:16 릴스(§M 4:5 등록과 짝, CT 지시 2026-12-08 ZAOSEON_RULES_GATE ③ "9:16 1080×1920 + 4:5 1080×1350 규격 등록").
+# 새 수치 없음 — 인스타 릴스 칸(reel)을 그대로 이어받는다(안전 영역·UI·구역 동일). 4:5 는 위 zaoseon_card_45.
+CH["zaoseon_reel_916"] = dict(CH["reel"], name="자오선 9:16 릴스(인스타 릴스 칸 그대로)", conf="reel 칸 그대로 이어받음(§M·CT 지시 2026-12-08). 우리 계정 캡처 실측 전")
 for _k in ("insta_carousel", "site_blog_thumb", "naver_cta_banner", "naver_cta_banner6", "meta_ad_feed", "insta_card_45", "zaoseon_card_45"):
     _a, _b, _c, _d = CH[_k]["safe"]; _w, _h = CH[_k]["w"], CH[_k]["h"]
     CH[_k].setdefault("deadzone", [("band", (0, 0, _w, _b), "가장자리 여백"), ("band", (0, _d, _w, _h), "가장자리 여백"),
                                    ("band", (0, 0, _a, _h), "가장자리 여백"), ("band", (_c, 0, _w, _h), "가장자리 여백")])
-VIDEO = ("reel", "naver_clip", "youtube_shorts", "youtube")   # 같은 장면 페이지를 돌릴 수 있는 영상 채널
+VIDEO = ("reel", "naver_clip", "youtube_shorts", "youtube", "zaoseon_reel_916")   # 같은 장면 페이지를 돌릴 수 있는 영상 채널
 
 
 def export(path):
