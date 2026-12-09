@@ -1262,7 +1262,8 @@ def 소리붙이기(mp4, 초, html, 분위기="fun", 이름=None, 음악파일=N
         빠짐 = 음악빠짐_검사(ref, mp4, 제외=제외)
         import narration as NR, tempfile as _tf   # 11/12: window.VO=[{t,text,who,slot}] — 말하는 동안 음악·효과음을 낮춘다(사이드체인)
         parts, log = NR.목소리들(vo, _tf.mkdtemp(prefix="vo_")); tmp = mp4 + ".v.mp4"
-        NR.섞기(mp4, parts, tmp, music_vol=(10 ** (깊 / 20) if ui_look else 0.55))   # UI 룩: 음성 구간도 -26(BGM -22에서 4dB); os.replace(tmp, mp4); info["목소리"] = log
+        NR.섞기(mp4, parts, tmp, music_vol=(10 ** (깊 / 20) if ui_look else 0.55))   # UI 룩: 음성 구간도 -26(BGM -22에서 4dB)
+        os.replace(tmp, mp4); info["목소리"] = log   # 2026-12-09 K-399: 11/27(1eef6c0)부터 이 두 문장이 주석 안에 들어가 목소리 섞은 파일(.v.mp4)이 버려지던 것 되살림
         info["마스터"] = 마스터링(mp4, 표)   # ⑥ 목소리 뒤에 마스터
     else:
         info["마스터"] = 마스터링(mp4, 표); 빠짐 = 음악빠짐_검사(ref, mp4, 제외=제외)   # 마스터 리미터까지 포함해서 잰다

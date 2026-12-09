@@ -146,7 +146,7 @@ CH["meta_ad_story"] = dict(
 # 대표 결정 2026-12-08(OWNER_DECISION_RULES_BACKLOG_KM_CLOSE_20261208.md): §L-6 상 150·하 160 유지 · 12-02 그리드는 자오선에만 ·
 # B.O.M. 은 기존 포맷(rules_master bom.format) 유지 → 칸을 둘로 나눈다. 새 수치 없음.
 CH["insta_card_45"] = dict(   # B.O.M. 등 4:5 공통 — §L-6 상하만(좌우 값은 B.O.M. 문서에 없음 → 화면 끝까지)
-    name="인스타 4:5 카드(B.O.M. 등 공통, §L-6 상하 안전 여백)", w=1080, h=1350, ratio="4:5", length="B.O.M. 8~9장(rules_master bom.format)",
+    name="인스타 4:5 카드(B.O.M. 등 공통, §L-6 상하 안전 여백)", w=1080, h=1350, ratio="4:5", length="B.O.M. 에디토리얼 v3 6~20장(rules_master bom.editorial, K-401) · 구판 8~9장(bom.format)",
     conf="백로그 §L-6(상 150·하 160, 대표 12-08 확정). 좌우는 12-02 그리드를 쓰지 않음(대표 12-08 'B.O.M.은 기존 포맷 유지'). 우리 계정 캡처 실측 전",
     ui=dict(top=150, bottom=160, right=0), safe=(0, 150, 1080, 1190), align="left",
     zones=[], fonts=dict(title="rules_master bom.format 값", body="", label=""), cover="", cta="", body="")

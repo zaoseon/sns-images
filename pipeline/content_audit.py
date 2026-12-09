@@ -216,8 +216,9 @@ def main():
         _fn = fn; fn = lambda p: tuple(x + y for x, y in zip(_fn(p), CB.check(p, kind, brand)))
     _b = (brand or "").strip().lower()   # Safe Zone 강제 편입(CT 2026-12-08 §M ⑤): 자오선·B.O.M. 그림 카드는 4:5 Safe Zone 검사기로만 — carousel 로 빠져나가지 못함
     _must = {"zaoseon": "card45z", "zs": "card45z", "자오선": "card45z", "bom": "card45", "b.o.m.": "card45"}.get(_b)
-    if _b in ("bom", "b.o.m.") and kind == "video":   # B.O.M. 렌더 관문 편입(CT 2026-12-08 ④): 모션 카드도 card45 로만 — 첫 0.3초·라벨·Safe Zone 을 건너뛰지 못함
-        print("[막음] bom 모션 카드는 content_audit card45 <포스터 그림>(같은 이름 영상 옆에) 로만 잰다 — video 로는 Safe Zone·라벨·첫 0.3초 기록 검사를 건너뜀"); return 1
+    if _b in ("bom", "b.o.m.") and kind == "video" and ch != "reel":   # B.O.M. 렌더 관문 편입(CT 2026-12-08 ④): 모션 카드도 card45 로만 — 첫 0.3초·라벨·Safe Zone 을 건너뛰지 못함
+        # K-399(대표 2026-12-09 08:49 '우리도 릴스로') — 9:16 릴스(reel 채널)만 video 로 잰다. 4:5 모션 카드는 video() 크기 검사(1080×1920)에서 막힘
+        print("[막음] bom 모션 카드는 content_audit card45 <포스터 그림>(같은 이름 영상 옆에) 로만 잰다 — video 로는 Safe Zone·라벨·첫 0.3초 기록 검사를 건너뜀(9:16 릴스는 video reel)"); return 1
     if _must and kind in ("carousel", "card45", "card45z") and kind != _must:
         print(f"[막음] {_b} 그림 카드는 content_audit {_must} 로만 잰다(지금 '{kind}') — Safe Zone 기록 검사를 건너뛸 수 없음"); return 1
     if kind == "carousel" and len(paths) < 7 and len(files) == 1 and os.path.isdir(files[0]): print(f"[막음] {files[0]}: 카드 {len(paths)}장 — 캐러셀은 최소 7장(R58)"); 막힘 += 1
