@@ -80,10 +80,13 @@ FX.LIST=Object.assign(FX.LIST,{
 const bez=(x1,y1,x2,y2)=>{const cx=3*x1,bx=3*(x2-x1)-cx,ax=1-cx-bx,cy=3*y1,by=3*(y2-y1)-cy,ay=1-cy-by,X=u=>((ax*u+bx)*u+cx)*u,Y=u=>((ay*u+by)*u+cy)*u,dX=u=>(3*ax*u+2*bx)*u+cx;
  return x=>{x=cl(x);let u=x;for(let i=0;i<8;i++){const e=X(u)-x,d=dX(u);if(Math.abs(e)<1e-6)break;if(Math.abs(d)<1e-6)break;u-=e/d}if(u<0||u>1||Math.abs(X(u)-x)>1e-4){let a=0,b=1;u=x;for(let i=0;i<30;i++){X(u)<x?a=u:b=u;u=(a+b)/2}}return Y(u)}};
 const uiEase=bez(.25,.1,.25,1);
+// K-405(2026-12-09 MOTION_AND_BRAND_FIX): UI 룩에서도 back·el 을 uiEase 하나로 뭉개지 않는다 — 넘침 0(대표 11/27 ui_look 유지)인 채로 질감만 나눈다.
+//  back(스냅) = 초반에 빨리 붙고 짧게 멈춤(expo-out 계열) · el(부드러운 안착) = 길게 미끄러져 앉음(quint-out 계열). 셋 다 제어점 y ≤ 1 이라 1 을 넘지 않는다.
+const uiSnap=bez(.16,1,.3,1),uiSoft=bez(.22,.61,.36,1);
 const ez={lin:x=>x,inq:x=>x*x*x,outq:x=>1-Math.pow(1-x,3),io:x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,
- back:x=>{if(UI_LOOK())return uiEase(x);const c=1.7;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)},   // UI 룩: 넘쳤다 돌아오기 끔
- el:x=>{if(UI_LOOK())return uiEase(x);return x<=0?0:x>=1?1:Math.pow(2,-10*x)*Math.sin((x*10-.75)*2.094)+1},  // UI 룩: 탄성 끔
- ui:uiEase};
+ back:x=>{if(UI_LOOK())return uiSnap(cl(x));const c=1.7;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)},   // UI 룩: 넘침 없이 스냅 감속
+ el:x=>{if(UI_LOOK())return uiSoft(cl(x));return x<=0?0:x>=1?1:Math.pow(2,-10*x)*Math.sin((x*10-.75)*2.094)+1},  // UI 룩: 넘침 없이 부드러운 안착
+ ui:uiEase,snap:uiSnap,soft:uiSoft};
 FX.ez=ez;FX.bez=bez;FX.uiEase=uiEase;FX.UI_LOOK=UI_LOOK;
 FX.loaderLine=(g,t,t0,{x=FX.cx,y=FX.cy,w=800,color='#fff'})=>{const T=t-t0;if(T<0)return;g.save();g.strokeStyle=color;g.lineWidth=8;g.lineCap='round';
  if(T<.7){g.beginPath();g.arc(x,y,40,T*9,T*9+4.2);g.stroke()}else{const p=eio((T-.7)/.5);g.beginPath();g.moveTo(x-w/2*p,y);g.lineTo(x+w/2*p,y);g.stroke()}g.restore()};

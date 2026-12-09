@@ -8,6 +8,8 @@
 // 쓰는 법: 페이지에서 motion_fx.js 를 부른 뒤 FXK.UIK.page(대본카드, {seed}) — tools/ui_reel.py 가 페이지를 만든다.
 (function(){const FX=typeof window!=='undefined'&&window.FXK;if(!FX||FX.UIK)return;
 const cl=FX.cl,mix=FX.mix,E=q=>FX.uiEase(cl(q));
+// K-405: 기법 성격별 곡선(모두 넘침 0) — ES 스냅(누름·팝·카드 뒤집힘), EL 부드러운 안착(마스크·셔터·늘이기), EW 전환 와이프(들어갔다 나오는 감속)
+const ES=q=>FX.ez.snap(cl(q)),EL=q=>FX.ez.soft(cl(q)),EW=q=>FX.ez.io(cl(q));
 const UIK=FX.UIK={};
 // ── 표지 사진(대표 2026-12-08 CT ZAOSEON_REEL_COVER_WIRE): 페이지(ui_reel·script_reel)가 coverLoad(dataURL) 로 읽어 두면 표지 구간에만 풀블리드 + 하단 그라데이션.
 //  사진이 없으면 아무것도 안 그림 = 지금처럼 다크 단색. 관문 페이지(__zsNoBG)의 간격·균형 검사는 배경 층처럼 사진을 빼고 글만 재고,
@@ -263,11 +265,18 @@ UIK.layoutPage=(L,D,{canvas='cv'}={})=>{const g=document.getElementById(canvas).
  // 목록 문서 규칙 '편마다 2~3 묶음 · 앞 3편과 3개 넘게 겹치면 막음': 편 단위로 묶음을 좁혀 고르고, 앞 3편이 쓴 기법(ZS_FX_AVOID, tools/ui_reel.py 가 기법 대장에서 넣음)은 뒤로 미룸
  const AV=new Set(window.ZS_FX_AVOID||[]),shuf=a=>a.map(x=>[rnd(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]),pickN=(pool,n)=>[...shuf(pool.filter(x=>!AV.has(x))),...shuf(pool.filter(x=>AV.has(x)))].slice(0,n);
  const GRIDALT=AV.has('카드뒤집기')&&!AV.has('물결링');   /* 대표 12/05: 앞 3편이 카드뒤집기를 썼으면 격자 칩은 뒤집지 않고 누른 자리에서 동심원이 퍼짐 */
- const epTRN=pickN(TRN,2),epREV=(()=>{const f=shuf(REV.filter(x=>!AV.has(x)));while(f.length<2)f.push('어절시차');return f.slice(0,2)})(),epDIG=pickN(DIG,1)[0],epPAIR=pickN(['곡선화살표','궤적선'],1)[0],epTRI=pickN(['삼각형그리기','별자리선긋기'],1)[0];
- const SC=L.scenes,DUR=L.cta.t[1],acts=[],used=new Set(['훅직격','마우스커서','켄번즈','버튼상태전환','컴포넌트모핑','스냅펀치','카메라줌']);
+ /* K-405(2026-12-09 MOTION_AND_BRAND_FIX): 편당 2개를 i%2 로 번갈이하던 묶음(epREV slice(0,2))·진입 '연속변형' 고정을 푼다.
+    장면마다 대본 '유형' → FX.USE 상황 풀(엔진 190개 목록의 상황별 표)에서 이 렌더러가 실제로 그리는 이름만 골라, 편 id 씨앗으로 이웃 장면과 겹치지 않게 · 편 안 새 이름 먼저 · 앞 3편 기법(AV)은 뒤로. */
+ const REVALL=REV.concat(['타이포팝','글자늘이기']),TRNALL=['연속변형','아이리스','대각선와이프','점매치컷','풀백리빌','원와이프'];
+ const USEMAP={'공개(하나를 보여 줌)':'훅(첫 1초)','관계·짝(둘 이상을 잇기)':'관계·궁합','숫자·비율':'숫자·통계','날짜·시각':'숫자·통계','비교':'개념 설명','용어·키워드':'개념 설명','정리·마무리':'끝장면(행동)','기본':'개념 설명'};
+ const USE=FX.USE||{},sitOf=i=>USE[USEMAP[(D['장면'][i]||{})['유형']]||'개념 설명']||[];
+ const choose=(pool,pref,prev,usedEp)=>{const ok=pool.filter(x=>x!==prev);const rank=x=>(usedEp.has(x)?4:0)+(AV.has(x)?2:0)+(pref.includes(x)?0:1);const best=Math.min(...ok.map(rank));const c=shuf(ok.filter(x=>rank(x)===best));return c[0]||pool[0]};
+ const epUsedR=new Set(),epUsedT=new Set();let prevR=null,prevT=null;
+ const epDIG=pickN(DIG,1)[0],epPAIR=pickN(['곡선화살표','궤적선'],1)[0],epTRI=pickN(['삼각형그리기','별자리선긋기'],1)[0];
+ const SC=L.scenes,DUR=L.cta.t[1],acts=[],used=new Set(['훅직격','마우스커서','켄번즈','버튼상태전환','컴포넌트모핑','스냅펀치']);   // K-405: 카메라줌은 플라이인 전환(연속변형·풀백리빌) 장면이 있을 때만 적음(그리지 않은 기법을 적지 않음, K-235)
  /* 박자(대표 11/28 '배정된 BGM의 비트에 맞춰'): tools/ui_reel.py 가 고른 곡의 BPM·첫 박(beat_grid) */
  const BGM=window.ZS_BGM||L.bgm||{bpm:120,offset:0},BT=60/(BGM.bpm||120),BO=BGM.offset||0,nb=t=>BO+Math.ceil((t-BO)/BT-1e-6)*BT;
- const FLY=.28,FLYZ=1.35,PH=.1,PS1=.07,PS2=.08,PS=PS1+PS2,PMID=1.25;   /* 대형 펀치 0.25초(꽂힘 0.1 → 빠르게 0.07 → 안착 0.08) */   /* 전환 카메라 플라이인(0.28초, 대표 승인 '전환 때만 1.03 넘게') · 첫 박자 대형 펀치 머무름 0.18 + 안착 0.22 */
+ const TRW=.35,FLY=.28,FLYZ=1.35,PH=.1,PS1=.07,PS2=.08,PS=PS1+PS2,PMID=1.25;   /* 대형 펀치 0.25초(꽂힘 0.1 → 빠르게 0.07 → 안착 0.08) */   /* 전환 카메라 플라이인(0.28초, 대표 승인 '전환 때만 1.03 넘게') · 첫 박자 대형 펀치 머무름 0.18 + 안착 0.22 */
  let pr_=null,pt_=null,pd_=null,lastClick=[L.cx,ZC[1]];
  SC.forEach((s,i)=>{const t0=s.t[0],t1=s.t[1];s.TW=titleWords(s.title);
    /* 첫 박자 대형 펀치(대표 11/28): 전환이 끝나는 첫 박에 제목 첫 묶음이 크게 꽂혔다가 조판 엔진의 제목 자리로 안착 */
@@ -278,8 +287,11 @@ UIK.layoutPage=(L,D,{canvas='cv'}={})=>{const g=document.getElementById(canvas).
   s.tc=s.target?Math.min(Math.max(s.pe+.12,t0+.35),t0+.6*(t1-t0)):null;s.CWs=cardWords(s.card);
   const tok=String((D['장면'][i]['화면글']||[''])[0]).split(/\s/)[0],key=tok.replace(/띠$/,'');
   s.kw=tok?(s.CWs.find(o=>o.t.includes(tok))||s.CWs.find(o=>key&&o.t.includes(key))):null;   // 핵심어 = 화면글 첫 낱말이 든 어절(없으면 '띠'를 뺀 낱말)
-  s.rev=epREV[i%2]==='핵심어강조자막'&&!s.kw?(pickN(REV.filter(k=>k!=='핵심어강조자막'&&!epREV.includes(k)&&!AV.has(k)),1)[0]||'어절시차'):epREV[i%2];used.add(s.rev);   // 핵심어가 없는 장면은 묶음 밖 다른 등장 기법
-  s.trn='연속변형';s.from=lastClick.slice();s.fromRect=i?(SC[i-1].target?SC[i-1].target.rect:null):[CW[0],L.cover.hook.y,cw,L.cover.hook.h];   /* 연속 변형: 앞 장면에서 누른 요소가 이 장면 카드로 늘어남 */
+  { const pool=REVALL.filter(k=>(k!=='핵심어강조자막'||s.kw)&&(k!=='카드뒤집기'||s.tc!=null));   // 핵심어 없는 장면 = 핵심어강조자막 빼고 · 누를 카드 없는 장면 = 카드뒤집기 빼고
+    s.rev=choose(pool,sitOf(i),prevR,epUsedR);epUsedR.add(s.rev);prevR=s.rev;used.add(s.rev) }
+  s.from=lastClick.slice();s.fromRect=i?(SC[i-1].target?SC[i-1].target.rect:null):[CW[0],L.cover.hook.y,cw,L.cover.hook.h];
+  { const pool=TRNALL.filter(k=>(k!=='연속변형'||(s.card&&s.fromRect))&&(k!=='풀백리빌'||s.card));   // 연속 변형은 앞 장면에서 누른 상자가 있고 이 장면에 카드가 있을 때만(앞 장면 요소 → 이 장면 카드로 늘어남)
+    s.trn=choose(pool,USE['전환']||[],prevT,epUsedT);epUsedT.add(s.trn);prevT=s.trn;used.add(s.trn==='연속변형'?'컴포넌트모핑':s.trn);if(s.trn==='연속변형'||s.trn==='풀백리빌')used.add('카메라줌') }
   s.dig=s.TW.some(o=>o.role==='부'&&/\d/.test(o.t))?epDIG:null;if(s.dig)used.add(s.dig);
   s.D=s.diagram||null;if(s.D){s.D.chips.forEach((c,k)=>c.t0=t0+k*.03);if(s.D.chips.length)used.add('칩줄세우기');used.add({격자:'스포트라이트',스포트:'스포트라이트',짝:epPAIR,삼각:epTRI,잇기:'노드불켜기'}[s.D.kind]);if(s.D.kind==='격자')used.add(GRIDALT?'물결링':'카드뒤집기');if(s.D.kind!=='격자'&&s.D.kind!=='스포트')used.add('노드불켜기')}   // 그림 칸: 칩줄세우기 → 커서가 칩을 누르면 그림 기법
   if(s.CWs.length){const st=s.tc+(s.D?.15:.1),avail=t1-.45-st;
@@ -300,8 +312,8 @@ UIK.layoutPage=(L,D,{canvas='cv'}={})=>{const g=document.getElementById(canvas).
  acts.sort((a,b)=>a.t-b.t);
  const park=[L.safe[1]-40,L.zone[1]-150],CUR=[];let cur=park;acts.forEach(a=>{CUR.push({t:Math.max(0,a.t-.32),x:cur[0],y:cur[1]});CUR.push({t:a.t,x:a.x,y:a.y,act:a.act,mv:.28});cur=[a.x,a.y];if(a.drag){CUR.push({t:a.drag[1],x:a.drag[0],y:a.y,mv:a.drag[1]-a.t});cur=[a.drag[0],a.y]}});
  if(CUR.length)CUR.unshift({t:Math.max(0,CUR[0].t-.6),x:park[0],y:park[1]});
- window.__zsUIK=acts.map(a=>({프리셋:a.kind,t:+a.t.toFixed(3),act:a.act,rect:a.rect.map(v=>+(+v).toFixed(1)),xy:[+a.x.toFixed(1),+a.y.toFixed(1)]}));window.__zsCUR=CUR;window.__zsPatternFlash=[];window.__zsTransit=SC.flatMap(s=>[[s.t[0],FLY]].concat(s.punch?[[s.pb,PH+PS]]:[])).concat([[C.t[0],FLY]]).map(x=>[+x[0].toFixed(3),+x[1].toFixed(3)]);   /* 장면 진입 움직임 구간(플라이인·대형 펀치) — 관문 간격·균형 검사는 이 순간만 뺌 */
- window.UIK_PLAN=SC.map(s=>[s.id,'연속변형+카메라플라이인+대형펀치',s.rev+(s.dig?'+'+s.dig:'')+(s.hl?'+형광반전':'')+(s.beats.length?'+박자사건'+s.beats.length:'')]);window.__zsLayout=L;
+ window.__zsUIK=acts.map(a=>({프리셋:a.kind,t:+a.t.toFixed(3),act:a.act,rect:a.rect.map(v=>+(+v).toFixed(1)),xy:[+a.x.toFixed(1),+a.y.toFixed(1)]}));window.__zsCUR=CUR;window.__zsPatternFlash=[];window.__zsTransit=SC.flatMap(s=>[[s.t[0],(s.trn==='연속변형'||s.trn==='풀백리빌')?FLY:TRW]].concat(s.punch?[[s.pb,PH+PS]]:[])).concat([[C.t[0],FLY]]).map(x=>[+x[0].toFixed(3),+x[1].toFixed(3)]);   /* 장면 진입 움직임 구간(플라이인·대형 펀치) — 관문 간격·균형 검사는 이 순간만 뺌 */
+ window.UIK_PLAN=SC.map(s=>[s.id,s.trn+((s.trn==='연속변형'||s.trn==='풀백리빌')?'+카메라플라이인':'')+(s.punch?'+대형펀치':''),s.rev+(s.dig?'+'+s.dig:'')+(s.hl?'+형광반전':'')+(s.beats.length?'+박자사건'+s.beats.length:'')]);window.__zsLayout=L;
  const S=[...FX.uiCues(CUR,{fps:60}).map(c=>({...c,v:.4}))];SC.forEach(s=>{S.push({t:s.t[0],k:'소프트우쉬',v:.5,lead:0});if(s.rev==='타자기')s.CWs.forEach((o,k)=>{if(k%2===0)S.push({t:o.t0,k:'타건',v:.15,lead:0})});if(s.dig)S.push({t:s.t[0]+.05,k:'스크롤',v:.4,lead:0})});
  S.push({t:C.t[0],k:'소프트우쉬',v:.5,lead:0},{t:C.tc+.1,k:'소프트우쉬',ui:'morph',v:.5,lead:0},{t:C.tc+.5,k:'확인음',v:.4,lead:0});
  window.SFX=S.map(c=>({...c,t:Math.round(c.t*60)/60})).sort((a,b)=>a.t-b.t);window.DROP=[];window.CUTS=[];
@@ -325,12 +337,14 @@ UIK.layoutPage=(L,D,{canvas='cv'}={})=>{const g=document.getElementById(canvas).
    g.font=o.f;g.textAlign='left';g.textBaseline='alphabetic';g.fillStyle=gr;g.fillText(o.t,o.x,o.y);g.restore();FX.mark('형광반전')}:null}
   if(s.rev==='타자기'){let last=null;s.CWs.forEach(o=>{const n=[...o.t].length,k=Math.max(0,Math.min(n,Math.floor((t-o.t0)/o.cs)+1));if(t<o.t0)return;const sub=[...o.t].slice(0,k).join('');TX(o,sub,o.x,o.y);last={o,x:o.x+(k<n?o.w*k/n:o.w)}});
    if(last&&t<Math.max(...s.CWs.map(o=>o.t0+[...o.t].length*o.cs))+.2){g.save();g.fillStyle=pal.강조;g.fillRect(last.x+4,last.o.top,6,last.o.bot-last.o.top);g.restore()}if(last)FX.mark('타자기')}
-  else if(s.rev==='마스크상승'){s.CWs.forEach(o=>{const q=E((t-o.t0)/WLEN);if(q<=0)return;g.save();g.beginPath();g.rect(c.x0,o.top-6,c.x1-c.x0,o.bot-o.top+12);g.clip();TX(o,o.t,o.x,o.y+(1-q)*(o.bot-o.top+12));g.restore();FX.mark('마스크상승')})}
+  else if(s.rev==='마스크상승'){s.CWs.forEach(o=>{const q=EL((t-o.t0)/WLEN);if(q<=0)return;g.save();g.beginPath();g.rect(c.x0,o.top-6,c.x1-c.x0,o.bot-o.top+12);g.clip();TX(o,o.t,o.x,o.y+(1-q)*(o.bot-o.top+12));g.restore();FX.mark('마스크상승')})}
   else if(s.rev==='핵심어강조자막'){s.CWs.forEach(o=>{const q=E((t-o.t0)/WLEN);if(q<=0)return;if(o===s.kw){g.save();g.globalAlpha=q;g.fillStyle=pal.강조;g.fillRect(o.x,o.top+(o.bot-o.top)*.55,o.w*q,(o.bot-o.top)*.45);g.restore();FX.mark('핵심어강조자막')}fade(o,t)})}
   else if(s.rev==='카드뒤집기'){if(t>=s.tc+.3)s.CWs.forEach(o=>TX(o,o.t,o.x,o.y))}
-  else if(s.rev==='글자셔터'){s.CWs.forEach(o=>{const q=E((t-o.t0)/WLEN);if(q<=0)return;const h=o.bot-o.top+12,m=(o.top+o.bot)/2;g.save();g.beginPath();g.rect(o.x-4,m-h*q/2,o.w+8,h*q);g.clip();TX(o,o.t,o.x,o.y);g.restore();FX.mark('글자셔터')})}   /* 어절이 가운데에서 위아래로 열림(감속, 넘침 없음) */
+  else if(s.rev==='글자셔터'){s.CWs.forEach(o=>{const q=EL((t-o.t0)/WLEN);if(q<=0)return;const h=o.bot-o.top+12,m=(o.top+o.bot)/2;g.save();g.beginPath();g.rect(o.x-4,m-h*q/2,o.w+8,h*q);g.clip();TX(o,o.t,o.x,o.y);g.restore();FX.mark('글자셔터')})}   /* 어절이 가운데에서 위아래로 열림(감속, 넘침 없음) */
   else if(s.rev==='글자스태거'){s.CWs.forEach(o=>{if(t<o.t0)return;const ch=[...o.t];g.save();g.font=o.f;let x=o.x;ch.forEach((c_,k)=>{const q=E((t-o.t0-k*.03)/.3);const w_=g.measureText(c_).width;if(q>0)TX(o,c_,x,o.y+(1-q)*RISE*.6,q);x+=w_});g.restore();FX.mark('글자스태거')})}   /* 글자가 한 자씩 0.03초 차로 떠오름(기울기 없음 — 레퍼런스 룩) */
-  else if(s.rev==='마스크올라오기'){s.CWs.forEach(o=>{const q=E((t-o.t0)/WLEN);if(q<=0)return;g.save();g.beginPath();g.rect(o.x-4,o.top-6,o.w+8,o.bot-o.top+12);g.clip();TX(o,o.t,o.x,o.y+(1-q)*(o.bot-o.top+12));g.restore();FX.mark('마스크올라오기')})}   /* 어절마다 보이지 않는 선 아래에서 올라옴(마스크상승은 줄 단위) */
+  else if(s.rev==='마스크올라오기'){s.CWs.forEach(o=>{const q=EL((t-o.t0)/WLEN);if(q<=0)return;g.save();g.beginPath();g.rect(o.x-4,o.top-6,o.w+8,o.bot-o.top+12);g.clip();TX(o,o.t,o.x,o.y+(1-q)*(o.bot-o.top+12));g.restore();FX.mark('마스크올라오기')})}   /* 어절마다 보이지 않는 선 아래에서 올라옴(마스크상승은 줄 단위) */
+  else if(s.rev==='타이포팝'){s.CWs.forEach(o=>{const q=ES((t-o.t0)/.28);if(q<=0)return;const cx=o.x+o.w/2,cy=(o.top+o.bot)/2,k=mix(.7,1,q);g.save();g.translate(cx,cy);g.scale(k,k);g.translate(-cx,-cy);TX(o,o.t,o.x,o.y,Math.min(1,q*1.6));g.restore();if(q<1)FX.mark('타이포팝')})}   /* K-405: 어절이 0.7배에서 제 크기로 스냅(넘침 0 — UI 룩, 원문 1.08 팝은 legacy 만) */
+  else if(s.rev==='글자늘이기'){s.CWs.forEach(o=>{if(t<o.t0)return;const q=EL((t-o.t0)/.4),ch=[...o.t];if(q>=1){TX(o,o.t,o.x,o.y);return}g.save();g.font=o.f;const ws=ch.map(c_=>g.measureText(c_).width),tot=ws.reduce((a,b)=>a+b,0),sp=(1-q)*Math.min(22,o.w*.25/Math.max(1,ch.length-1));let x=o.x+o.w/2-(tot+sp*(ch.length-1))/2;ch.forEach((c_,k)=>{TX(o,c_,x,o.y,Math.min(1,q*1.4));x+=ws[k]+sp});g.restore();if(q<1)FX.mark('글자늘이기')})}   /* K-405: 자간이 벌어진 채 들어와 조판 자리(자간 0)로 모임 — 끝 프레임 = 조판 좌표 그대로 */
   else s.CWs.forEach(o=>fade(o,t));
   if(s.pk&&t>=s.pk.t){const q=E((t-s.pk.t)/s.pk.d);FX.mark('핵심어뽑기');s.CWs.forEach(o=>{if(o===s.pk.o||t<o.t0)return;const a=1-.62*q;g.save();g.fillStyle=pal.카드;g.globalAlpha=1-a;g.fillRect(o.x-2,o.top-2,o.w+4,o.bot-o.top+4);g.restore()})}   /* 핵심어 빼고 나머지 어절이 카드색으로 가라앉음 */
 };
@@ -357,22 +371,28 @@ UIK.layoutPage=(L,D,{canvas='cv'}={})=>{const g=document.getElementById(canvas).
   const sceneDraw=(s,t)=>{if(s.card&&s.card.wrap)card({...s.card,_now:1});if(s.D)diagramDraw(s,t);const k=!s.D&&s.tc!=null&&t>=s.tc&&t<s.tc+.35?mix(.97,1,E((t-s.tc-.1)/.25)):1,bk=beatK(s,t);
    const P=s.punch;if(P&&t>=s.pb&&t<s.pe){const u2=t-s.pb-PH,sc=u2<0?P.S:u2<PS1?mix(P.S,Math.min(P.S,PMID),E(u2/PS1)):mix(Math.min(P.S,PMID),1,E((u2-PS1)/PS2)),qy=u2<0?0:u2<PS1?.6*E(u2/PS1):.6+.4*E((u2-PS1)/PS2),yy=mix(P.by,P.cy,qy);   /* 크게 꽂힘 0.12 → 빠르게 1.25배 0.12 → 제목 자리로 부드럽게 0.2(관문 균형 리듬은 0.4초 넘게 이어질 때만 막음) */const xx=mix(P.bx,P.cx,qy);g.save();g.translate(xx,yy);g.scale(sc,sc);g.translate(-P.cx,-P.cy);s.TW.filter(o=>o.p0).forEach(o=>TX(o,o.t,o.x,o.y));g.restore();FX.mark('훅직격')}   /* 첫 박자 대형 펀치 → 제목 자리 안착 */
    s.TW.forEach(o=>{if(P&&o.p0&&t>=s.pb&&t<s.pe)return;if(P&&o.p0&&t>=s.pe){TX(o,o.t,o.x,o.y);return}
-    if(s.dig&&o.role==='부'&&/\d/.test(o.t)){const q=E((t-o.t0)/.6),rr=bk&&bk.k%2===1&&bk.u<.3?E(bk.u/.3):1;const pool=s.dig==='슬롯롤링'?'0123456789':'子丑寅卯辰巳午未申酉戌亥';const tq=Math.min(q,rr);TX(o,tq<1?scr(o.t,tq,pool):o.t,o.x,o.y,Math.min(1,E((t-o.t0)/.2)));if(q<1)FX.mark(s.dig);if(rr<1)FX.mark('박자사건');return}fade(o,t)});
+    if(s.dig&&o.role==='부'&&/\d/.test(o.t)){const q=E((t-o.t0)/.6),rr=bk&&bk.k%2===1&&bk.u<.3?E(bk.u/.3):1;const pool=s.dig==='슬롯롤링'?'0123456789':'자축인묘진사오미신유술해';   /* K-405: 문자스크램블 굴림 글자를 한글 띠 글자로(K-232 '띠·글자는 한글' 관문이 굴리는 중 한자를 막음) */const tq=Math.min(q,rr);TX(o,tq<1?scr(o.t,tq,pool):o.t,o.x,o.y,Math.min(1,E((t-o.t0)/.2)));if(q<1)FX.mark(s.dig);if(rr<1)FX.mark('박자사건');return}fade(o,t)});
    if(!s.card)return;const c=s.card,cx=(c.x0+c.x1)/2,cy=(c.y0+c.y1)/2;
-   if(t<s.t[0]+FLY){morphCard(c,s.fromRect,E((t-s.t[0])/FLY));return}
-  if(s.rev==='카드뒤집기'&&s.tc!=null&&t>=s.tc+.1&&t<s.tc+.5){const u=(t-s.tc-.1)/.4,sx=Math.abs(Math.cos(Math.PI*E(u)));g.save();g.translate(cx,cy);g.scale(Math.max(.02,sx),1);g.translate(-cx,-cy);card(c);if(u>=.5)cardBody(s,t);g.restore();FX.mark('카드뒤집기');return}
+   if(s.trn==='연속변형'&&t<s.t[0]+FLY){morphCard(c,s.fromRect,E((t-s.t[0])/FLY));return}   /* K-405: 늘어나는 카드는 연속 변형 장면에서만 */
+  if(s.rev==='카드뒤집기'&&s.tc!=null&&t>=s.tc+.1&&t<s.tc+.5){const u=(t-s.tc-.1)/.4,sx=Math.abs(Math.cos(Math.PI*ES(u)));g.save();g.translate(cx,cy);g.scale(Math.max(.02,sx),1);g.translate(-cx,-cy);card(c);if(u>=.5)cardBody(s,t);g.restore();FX.mark('카드뒤집기');return}
   press(cx,cy,k,()=>{card(c);cardBody(s,t);
     if(bk&&!(s.D&&s.D.chips.length>1)&&s.CWs.length){const o=s.CWs[(bk.k+1)%s.CWs.length],q=E(Math.min(1,bk.u/.2));g.save();g.fillStyle=pal.강조;g.fillRect(o.x,o.bot+8,o.w*q,6);g.restore();FX.mark('박자사건')}});if(k<1)FX.mark('카드누름')};   /* 박자마다 형광 밑줄이 다음 어절로 */
- const transClip=(s,t)=>{const u=(t-s.t[0])/.35;if(u>=1||u<0||s.trn==='풀백리빌')return false;const q=E(u);g.save();g.beginPath();
-  if(s.trn==='대각선와이프'){const d=mix(-1100,2200,q);g.moveTo(-200,-200);g.lineTo(d,-200);g.lineTo(d-1100,2200);g.lineTo(-200,2200);g.closePath()}
-  else{const r=mix(s.trn==='점매치컷'?14:0,2300,q);g.arc(s.from[0],s.from[1],r,0,7)}
-  g.clip();FX.mark(s.trn);return true};
+ /* K-405: 장면 전환 — 클립 전환(아이리스·대각선와이프·점매치컷·원와이프)은 0.35초 동안 새 장면 글·카드를 모양 안에서만 그리고(바탕은 첫 프레임에 새 판 색, K-291),
+    가장자리에 강조색 표식(아이리스 링·점매치컷 점·사선 띠 선)을 얹는다. 연속변형·풀백리빌은 카메라 플라이인(0.28초·최대 1.35배, K-379 승인값) */
+ const transDraw=(s,t)=>{const u=(t-s.t[0])/TRW;if(u<0||u>=1||!['아이리스','대각선와이프','점매치컷','원와이프'].includes(s.trn)){sceneDraw(s,t);return}
+  const q=EW(u),o=s.trn==='원와이프'&&s.card?[(s.card.x0+s.card.x1)/2,(s.card.y0+s.card.y1)/2]:s.from,r=mix(s.trn==='점매치컷'?14:0,2300,q),d=mix(-1100,2200,q);
+  g.save();g.beginPath();if(s.trn==='대각선와이프'){g.moveTo(-200,-200);g.lineTo(d,-200);g.lineTo(d-1100,2200);g.lineTo(-200,2200);g.closePath()}else g.arc(o[0],o[1],r,0,7);g.clip();sceneDraw(s,t);g.restore();
+  g.save();g.strokeStyle=pal.강조;g.fillStyle=pal.강조;g.globalAlpha=1-q;
+  if(s.trn==='대각선와이프'){g.lineWidth=12;g.beginPath();g.moveTo(d,-200);g.lineTo(d-1100,2200);g.stroke()}
+  else if(s.trn==='점매치컷'){g.globalAlpha=1;if(u<.25){g.beginPath();g.arc(o[0],o[1],mix(26,14,ES(u/.25)),0,7);g.fill()}else{g.globalAlpha=1-q;g.lineWidth=6;g.beginPath();g.arc(o[0],o[1],r,0,7);g.stroke()}}
+  else{g.lineWidth=8;g.beginPath();g.arc(o[0],o[1],r,0,7);g.stroke()}
+  g.restore();FX.mark(s.trn)};
  const thOf=t=>{if(t<L.cover.t[1])return TH.length>1?1:0;const j=SC.findIndex(q=>t>=q.t[0]&&t<q.t[1]);return j<0?0:j%TH.length};   // 표지 = 반전 판, 장면 = 기본/반전 번갈이, 끝 장면 = 기본 판
  function draw(t){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;
   const s=SC.find(q=>t>=q.t[0]&&t<q.t[1]);setTh(thOf(t));g.fillStyle=pal.배경;g.fillRect(0,0,1080,1920);if(t<L.cover.t[1])UIK.coverPhoto(g,(U.배경||['#0D0D10'])[0]);/* 표지 사진(있을 때만) · 바탕은 장면 첫 프레임에 새 판 색으로 바로 바뀜(전환 효과는 글·카드·칩에만 — 두 판 색이 섞인 띠는 K-291 관문이 막음) */
   const z=zoomAt(s,t);g.save();if(z>1.0001){g.translate(ZC[0],ZC[1]);g.scale(z,z);g.translate(-ZC[0],-ZC[1]);FX.mark('켄번즈')}
   if(t<L.cover.t[1]){const H=L.cover;[[H.hook,'글'],[H.sub,'부']].forEach(([b,ck])=>{if(b)lines(b,b.y,CW[0],cw,ck).forEach(LN)});FX.mark('훅직격')}   // 표지: 첫 프레임부터 그대로(K-325)
-   else if(s){const fu=(t-s.t[0])/FLY;if(fu<1&&s.card){const fc=[(s.card.x0+s.card.x1)/2,(s.card.y0+s.card.y1)/2],z2=mix(FLYZ,1,E(fu));g.save();g.translate(fc[0],fc[1]);g.scale(z2,z2);g.translate(-fc[0],-fc[1]);sceneDraw(s,t);g.restore();FX.mark('카메라줌')}else sceneDraw(s,t)}   /* 전환 카메라 플라이인(대표 승인: 전환 0.28초만 1.03 넘게, 안착 뒤엔 조판 그대로) */
+   else if(s){const fu=(t-s.t[0])/FLY,pb=s.trn==='풀백리빌';if(fu<1&&s.card&&(pb||s.trn==='연속변형')){const fc=pb?s.from:[(s.card.x0+s.card.x1)/2,(s.card.y0+s.card.y1)/2],z2=mix(FLYZ,1,(pb?EL:E)(fu));g.save();g.translate(fc[0],fc[1]);g.scale(z2,z2);g.translate(-fc[0],-fc[1]);sceneDraw(s,t);g.restore();FX.mark('카메라줌');if(pb)FX.mark('풀백리빌')}else transDraw(s,t)}   /* 전환 카메라 플라이인(대표 승인: 전환 0.28초만 1.03 넘게, 안착 뒤엔 조판 그대로) */
   else if(t>=C.t[0]){const dc=t-C.tc,b=C.btn,bcx=b.x0+b.w/2,bcy=b.y0+b.h/2;
     const pq=dc>=1&&dc<1.32?mix(((UL.펀치||{}).확대||1.06),1,E((dc-1)/.32)):1;if(C.card&&C.card.wrap)card({...C.card,_now:1});g.save();if(pq!==1){const qy=C.q.y+C.q.h/2;g.translate(L.cx,qy);g.scale(pq,pq);g.translate(-L.cx,-qy);FX.mark('스냅펀치')}C.QW.forEach(LN);g.restore();
     if(C.card){if(t<C.t[0]+FLY)morphCard(C.card,C.fromRect,E((t-C.t[0])/FLY));else{card(C.card);C.CWs.forEach(o=>fade(o,t))}}

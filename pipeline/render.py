@@ -257,7 +257,7 @@ def tti(s, outdir, prefix):
         for l in tl: d.text((L+30,yy), l, font=F(SEMI,48), fill=PAPER); yy += 66
         y += bh + 36
     y += 10
-    for l in ["같은 띠라도 태어난 날에 따라 흐름이 달라요.", "내 태어난 날의 기운은", "프로필 링크에서 무료로 볼 수 있어요."]:
+    for l in ["같은 띠라도 태어난 날에 따라 흐름이 달라요.", "내 타고난 기질은", "프로필 링크에서 무료로 볼 수 있어요."]:
         d.text((L,y), l, font=F(MED,38), fill=PAPER if "프로필" not in l else GOLD); y += 60
     d.text((L,y+20), "※ 1월~2월 초 생일은 앞 해 띠일 수 있어요(띠는 입춘에 바뀌어요).", font=F(MED,26), fill=DIM)
     foot(d, L, "재미로, 나를 돌아보는 계기로"); save(img, 5)

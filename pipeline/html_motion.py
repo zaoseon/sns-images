@@ -1334,7 +1334,17 @@ def 기법_검사(html, 이름, 기록=False, 신원=None, fx_rt=None):
             if x.get("comp") == comp and (_is_script_reel or os.environ.get("ZS_FX_OK") != "1"):
                 raise SystemExit(f"[막음] 구도 '{comp}' 가 '{x['name']}' 와 같아요(K-225). 앞 3편과 다른 구도로 — 색·글만 바꾼 복제는 같은 구도예요.")
     # 11/17 20:38 대표 "왜 다 같은 색이고… 너 정리한거 못찾냐?"(K-231): window.PAL='색 판 id' 가 앞 3편과 같으면 막고, 기법은 목록(FX.LIST)에 있는 이름으로 4개 이상
-    mp = re.search(r"window\.PAL\s*=\s*['\"]([^'\"]+)['\"]", open(html, encoding="utf-8").read()); pal = mp.group(1) if mp else None
+    # K-405(2026-12-09 MOTION_AND_BRAND_FIX): 색 판 id 는 window.PAL='id'(옛 페이지)와 window.ZS_PALETTE={…}(UI 룩 ui_reel·script_reel) 둘 다 읽는다.
+    # ZS_PALETTE 가 null(브랜드 기본 UI팔레트)이면 판 id 없음 — 같은 기본 판을 일부러 쓰는 것이라 판 겹침은 재지 않는다.
+    pal = None
+    mp = re.search(r"window\.(?:PAL|ZS_PALETTE)\s*=\s*(['\"][^'\"]+['\"]|\{.*?\}(?=;\s*window\.)|null)", _src)
+    if mp:
+        v = mp.group(1)
+        if v[:1] in "'\"": pal = v[1:-1]
+        elif v.startswith("{"):
+            try:
+                _pv = json.loads(v); pal = (f"{_pv.get('세트') or 'branding'}_{_pv['번호']}" if isinstance(_pv, dict) and _pv.get("번호") is not None else None)
+            except Exception: pal = None
     if pal:
         # K-223(대표 11/17 16:17 "이 색조합 별로, 앞으로 안 씀"): color_combos.json 에 '쓰지 않음'이 적힌 판은 막는다
         try:
@@ -1345,11 +1355,16 @@ def 기법_검사(html, 이름, 기록=False, 신원=None, fx_rt=None):
         for x in 앞:
             if x.get("pal") == pal and (_is_script_reel or os.environ.get("ZS_FX_OK") != "1"):
                 raise SystemExit(f"[막음] 색 판 '{pal}' 이 '{x['name']}' 와 같아요(K-231). 앞 3편과 다른 판으로(assets/palettes/color_combos.json).")
-        js = os.path.join(HERE, "motion_fx.js")
-        out = subprocess.run(["node", "-e", f"global.window={{}};require({json.dumps(js)});require({json.dumps(js.replace('motion_fx.js','motion_fx100.js'))});console.log(JSON.stringify(Object.keys(window.FXK.LIST)))"], capture_output=True, text=True).stdout
-        이름들 = set(json.loads(out or "[]")); 모름 = [f for f in fx if 이름들 and f not in 이름들]
-        if 모름: raise SystemExit(f"[막음] 기법 목록에 없는 이름 {모름} — motion_fx.js FX.LIST 이름으로(K-231)")
-        if len(fx) < 4: raise SystemExit(f"[막음] 기법이 {len(fx)}개 — 한 편에 4개 이상(K-231, 모션 기법 목록에서 상황별로)")
+    # K-231 기법 검사는 색 판과 무관하게 늘 돈다(K-405 — 예전엔 if pal: 안에 들어 있어 window.PAL 이 없는 UI 룩 페이지에서 통째로 건너뜀)
+    js = os.path.join(HERE, "motion_fx.js")
+    out = subprocess.run(["node", "-e", f"global.window={{}};require({json.dumps(js)});require({json.dumps(js.replace('motion_fx.js','motion_fx100.js'))});require({json.dumps(js.replace('motion_fx.js','motion_uikit.js'))});console.log(JSON.stringify(Object.keys(window.FXK.LIST)))"], capture_output=True, text=True).stdout
+    이름들 = set(json.loads(out or "[]")); 모름 = [f for f in fx if 이름들 and f not in 이름들]
+    if 모름: raise SystemExit(f"[막음] 기법 목록에 없는 이름 {모름} — motion_fx.js FX.LIST 이름으로(K-231)")
+    if len(fx) < 4: raise SystemExit(f"[막음] 기법이 {len(fx)}개 — 한 편에 4개 이상(K-231, 모션 기법 목록에서 상황별로)")
+    # K-405: UI 룩은 공통 필수 기법(_base)을 겹침 셈에서 빼므로, 그것만으로 4개를 채우는 '매번 같은 편'을 막으려면 장면 기법(필수 밖)이 따로 4개 이상이어야 한다
+    _장면기법 = sorted(set(fx) - _base)
+    if _base and len(_장면기법) < 4:
+        raise SystemExit(f"[막음] 장면 기법(공통 필수 밖)이 {len(_장면기법)}개({'·'.join(_장면기법) or '없음'}) — UI 룩 편은 장면 전환·등장 기법을 4종 이상(K-405)")
     if 기록:
         log = [x for x in log if 판(x.get("name")) != 이름] + [{"name": 이름, "fx": fx, "comp": comp, "pal": pal}]
         json.dump(log, open(_fxlog(), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
