@@ -16,5 +16,6 @@ def build(src):
             "text": text, "media": [f"{BASE}{folder}/reel_{i+1:02d}.mp4"], "providers": [{"network": "instagram"}],
             "instagramData": {"type": "TRIAL_REEL", "isAiGenerated": False}, "descendants": []}))
     return out
-if __name__ == "__main__":
-    for k, v in build(sys.argv[1]): print("##", k); print(json.dumps(v, ensure_ascii=False))
+if __name__ == "__main__":   # R01C-2F(12/09): 미리보기만(draft:true) — 예약 본문은 send_lock.py payload <송신표> <이 한 건>
+    print("[미리보기] draft:true — 예약 본문은 python pipeline/send_lock.py payload <송신표> <이 중 한 건>")
+    for k, v in build(sys.argv[1]): print("##", k); print(json.dumps(dict(v, draft=True, autoPublish=False), ensure_ascii=False))

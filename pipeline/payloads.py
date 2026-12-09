@@ -22,6 +22,11 @@ def build(src):
         out.append((f"{i+1:02d} th {dt}", dict(common, text=th[0], media=tm, providers=[{"network": "threads"}], threadsData={},
                     descendants=[{"text": x, "media": [], "providers": [{"network": "threads"}], "threadsData": {}} for x in th[1:]])))
     return out
+def preview(P):
+    """R01C-2F(12/09): 여기서 나오는 본문은 미리보기(draft:true·autoPublish:false)다. 예약에 넣을 본문은
+    send_lock.py payload <송신표> <이 미리보기 한 건> 만 만든다(송신 대장·바이트 대조를 지난 것만, 우회 0)."""
+    return [(k, dict(v, draft=True, autoPublish=False)) for k, v in P]
 if __name__ == "__main__":
-    P = build(sys.argv[1]); json.dump(P, open("/tmp/payloads.json", "w"), ensure_ascii=False)
+    P = preview(build(sys.argv[1])); json.dump(P, open("/tmp/payloads.json", "w"), ensure_ascii=False)
+    print("[미리보기] draft:true — 예약 본문은 python pipeline/send_lock.py payload <송신표> <이 중 한 건>")
     for k, v in P: print(k, len(v["text"]), len(v["media"]), len(v["descendants"]))
