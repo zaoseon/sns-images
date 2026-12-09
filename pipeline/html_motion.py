@@ -1355,7 +1355,21 @@ def 기법_검사(html, 이름, 기록=False, 신원=None, fx_rt=None):
         for x in 앞:
             if x.get("pal") == pal and (_is_script_reel or os.environ.get("ZS_FX_OK") != "1"):
                 raise SystemExit(f"[막음] 색 판 '{pal}' 이 '{x['name']}' 와 같아요(K-231). 앞 3편과 다른 판으로(assets/palettes/color_combos.json).")
-    # K-231 기법 검사는 색 판과 무관하게 늘 돈다(K-405 — 예전엔 if pal: 안에 들어 있어 window.PAL 이 없는 UI 룩 페이지에서 통째로 건너뜀)
+    # K-231 기법 검사는 색 판과 무관하게 돈다(K-405 — 예전엔 if pal: 안에 들어 있어 window.PAL 이 없는 UI 룩 페이지에서 통째로 건너뜀).
+    # 대본 릴스는 늘 재고, 대본이 아닌 광고·옛 페이지는 예전처럼 ZS_FX_OK=1 로 건너뛸 수 있다(R01B b2 — 깃발은 비대본 페이지에서만 존중).
+    if not _is_script_reel and os.environ.get("ZS_FX_OK") == "1" and not pal:   # 판이 있는 비대본 페이지는 HEAD 처럼 잼
+        if 기록:
+            log = [x for x in log if 판(x.get("name")) != 이름] + [{"name": 이름, "fx": fx, "comp": comp, "pal": pal}]
+            json.dump(log, open(_fxlog(), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        return
+    _기법_목록_검사(fx, _base)
+    if 기록:
+        log = [x for x in log if 판(x.get("name")) != 이름] + [{"name": 이름, "fx": fx, "comp": comp, "pal": pal}]
+        json.dump(log, open(_fxlog(), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+
+def _기법_목록_검사(fx, _base):
+    """K-231 FX.LIST 이름·4개 이상 + K-405 UI 룩 장면 기법 4종 이상(기법_검사에서 떼어 냄 — 겹침 파싱 시험은 이것만 막아 둘 수 있게)."""
     js = os.path.join(HERE, "motion_fx.js")
     out = subprocess.run(["node", "-e", f"global.window={{}};require({json.dumps(js)});require({json.dumps(js.replace('motion_fx.js','motion_fx100.js'))});require({json.dumps(js.replace('motion_fx.js','motion_uikit.js'))});console.log(JSON.stringify(Object.keys(window.FXK.LIST)))"], capture_output=True, text=True).stdout
     이름들 = set(json.loads(out or "[]")); 모름 = [f for f in fx if 이름들 and f not in 이름들]
@@ -1365,9 +1379,6 @@ def 기법_검사(html, 이름, 기록=False, 신원=None, fx_rt=None):
     _장면기법 = sorted(set(fx) - _base)
     if _base and len(_장면기법) < 4:
         raise SystemExit(f"[막음] 장면 기법(공통 필수 밖)이 {len(_장면기법)}개({'·'.join(_장면기법) or '없음'}) — UI 룩 편은 장면 전환·등장 기법을 4종 이상(K-405)")
-    if 기록:
-        log = [x for x in log if 판(x.get("name")) != 이름] + [{"name": 이름, "fx": fx, "comp": comp, "pal": pal}]
-        json.dump(log, open(_fxlog(), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 
 def 광고모션_검사(pg, 초, ch, 간격=0.1):
